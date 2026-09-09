@@ -1,0 +1,8 @@
+{
+  "id": "2026.09.04.188",
+  "pipeline": "checkout-api-ci",
+  "result": "failed",
+  "url": "https://dev.azure.com/example/checkout/_build/results?buildId=188",
+  "sourceBranch": "release/checkout-2026.09",
+  "sourceVersion": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2"
+}

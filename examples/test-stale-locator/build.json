@@ -1,0 +1,7 @@
+{
+  "id": "2026.09.04.204",
+  "pipeline": "storefront-e2e",
+  "result": "failed",
+  "sourceBranch": "main",
+  "sourceVersion": "e21aa90c77b14d2f9c8e0012ab33445566778899"
+}

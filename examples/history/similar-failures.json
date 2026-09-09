@@ -1,0 +1,29 @@
+[
+  {
+    "id": "hist-2026-08-12-orders-500",
+    "date": "2026-08-12T14:22:00Z",
+    "testName": "creates_order_returns_created",
+    "category": "product",
+    "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
+    "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
+    "changedFiles": ["src/Orders/OrderService.cs"]
+  },
+  {
+    "id": "hist-2026-07-03-checkout-locator",
+    "date": "2026-07-03T09:10:00Z",
+    "testName": "submits_checkout_order",
+    "category": "test",
+    "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
+    "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
+    "changedFiles": ["e2e/pages/checkout.page.ts"]
+  },
+  {
+    "id": "hist-2026-06-18-payment-timeout",
+    "date": "2026-06-18T22:41:00Z",
+    "testName": "authorizes_payment",
+    "category": "environment",
+    "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
+    "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
+    "changedFiles": []
+  }
+]

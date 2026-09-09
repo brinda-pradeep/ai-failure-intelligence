@@ -1,0 +1,57 @@
+{
+  "config": {
+    "version": "1.49.0",
+    "projects": [{ "name": "chromium" }]
+  },
+  "suites": [
+    {
+      "title": "e2e/checkout.spec.ts",
+      "file": "e2e/checkout.spec.ts",
+      "suites": [
+        {
+          "title": "checkout",
+          "file": "e2e/checkout.spec.ts",
+          "specs": [
+            {
+              "title": "submits_checkout_order",
+              "ok": false,
+              "file": "e2e/checkout.spec.ts",
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30112,
+                      "error": {
+                        "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#submit-btn')\n    - locator resolved to hidden <button id=\"place-order\" data-testid=\"place-order\">Place order</button>\n    - attempting click action\n    - waiting for element to be visible, enabled and stable",
+                        "stack": "TimeoutError: locator.click: Timeout 30000ms exceeded.\n    at CheckoutPage.submit (/src/e2e/pages/checkout.page.ts:41:22)\n    at /src/e2e/checkout.spec.ts:28:5"
+                      },
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "test-results/checkout-submits-checkout-order/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "body": "Page has a visible button [data-testid=place-order] with label Place order. Selector #submit-btn matches no visible node."
+                        }
+                      ],
+                      "startTime": "2026-09-04T16:04:11.000Z"
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

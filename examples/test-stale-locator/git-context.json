@@ -1,0 +1,11 @@
+{
+  "branch": "main",
+  "sha": "e21aa90c77b14d2f9c8e0012ab33445566778899",
+  "author": "storefront-ui",
+  "authoredAt": "2026-09-03T18:20:00Z",
+  "subject": "Rename checkout primary CTA to Place order and use data-testid",
+  "changedFiles": [
+    "apps/storefront/src/checkout/CheckoutCta.tsx",
+    "apps/storefront/src/checkout/checkout.css"
+  ]
+}

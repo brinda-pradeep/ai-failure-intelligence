@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://checkout-api.staging.internal/api/orders",
+    "body": { "customerId": "cust-1042", "sku": "SKU-188", "qty": 2 }
+  },
+  "status": 500,
+  "headers": {
+    "x-request-id": "req-9f3c-4412",
+    "x-build-id": "2026.09.04.188"
+  },
+  "body": {
+    "error": "ORDER_CREATE_FAILED",
+    "detail": "Object reference not set to an instance of an object."
+  }
+}

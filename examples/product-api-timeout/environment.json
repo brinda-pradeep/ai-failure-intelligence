@@ -1,0 +1,9 @@
+{
+  "ASPNETCORE_ENVIRONMENT": "Staging",
+  "CHECKOUT_API_URL": "https://checkout-api.staging.internal",
+  "PRICING_URL": "https://pricing.staging.internal",
+  "CI": "true",
+  "BUILD_ID": "2026.09.04.188",
+  "BUILD_DEFINITION": "checkout-api-ci",
+  "AGENT_OS": "Linux"
+}

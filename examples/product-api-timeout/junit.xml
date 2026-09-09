@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="checkout-api" tests="3" failures="1" errors="0" time="8.412">
+  <testsuite name="Orders.Api.Tests" tests="3" failures="1" errors="0" time="8.412" timestamp="2026-09-04T15:12:08">
+    <testcase classname="Orders.Api.Tests.CheckoutTests" name="lists_orders_returns_200" time="0.812" />
+    <testcase classname="Orders.Api.Tests.CheckoutTests" name="creates_order_returns_created" time="6.441">
+      <failure type="System.Net.Http.HttpRequestException" message="Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.">
+System.Net.Http.HttpRequestException: Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.
+Response body: {"error":"ORDER_CREATE_FAILED","detail":"Object reference not set to an instance of an object."}
+   at FluentAssertions.Primitives.HttpResponseAssertions.BeSuccessful() in CheckoutTests.cs:line 88
+   at Orders.Api.Tests.CheckoutTests.creates_order_returns_created() in /src/tests/Orders.Api.Tests/CheckoutTests.cs:line 91
+   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+--- Inner ---
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at Orders.OrderService.Create(CreateOrderRequest request) in /src/Orders/OrderService.cs:line 74
+   at Orders.OrdersController.Create(CreateOrderRequest request) in /src/Orders/OrdersController.cs:line 41
+      </failure>
+      <system-out>
+[15:12:09] POST https://checkout-api.staging.internal/api/orders
+[15:12:09] request: {"customerId":"cust-1042","sku":"SKU-188","qty":2}
+[15:12:15] response 500 in 6140ms
+[15:12:15] x-request-id: req-9f3c-4412
+[15:12:15] x-build-id: 2026.09.04.188
+      </system-out>
+    </testcase>
+    <testcase classname="Orders.Api.Tests.CheckoutTests" name="cancels_order_returns_204" time="1.159" />
+  </testsuite>
+</testsuites>

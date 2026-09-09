@@ -1,0 +1,12 @@
+{
+  "branch": "release/checkout-2026.09",
+  "sha": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2",
+  "author": "checkout-service",
+  "authoredAt": "2026-09-04T14:48:11Z",
+  "subject": "Handle promotional pricing quotes in OrderService",
+  "changedFiles": [
+    "src/Orders/OrderService.cs",
+    "src/Orders/PricingClient.cs",
+    "src/Orders/Models/QuoteResponse.cs"
+  ]
+}

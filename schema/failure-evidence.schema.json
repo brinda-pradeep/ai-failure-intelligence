@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brinda-pradeep/ai-failure-intelligence/schema/failure-evidence.schema.json",
+  "title": "FailureEvidenceBundle",
+  "description": "Framework-neutral diagnostic context produced by Get-FailureEvidence.ps1. One bundle may contain several failed tests from the same CI run.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "collectedAt", "failures", "trust"],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0" },
+    "id": { "type": "string" },
+    "collectedAt": { "type": "string", "format": "date-time" },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["junit", "playwright", "log", "environment", "configuration", "build", "git", "history", "screenshot", "dependency", "generic-json"] },
+          "path": { "type": "string" }
+        }
+      }
+    },
+    "correlation": {
+      "type": "object",
+      "description": "Links Test → Build → Commit → Environment → Dependency → Failure.",
+      "properties": {
+        "build": { "type": "object" },
+        "commit": { "type": "object" },
+        "environment": { "type": "object" },
+        "configuration": { "type": "object" },
+        "dependencies": { "type": "array" },
+        "changedFiles": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "history": {
+      "type": "array",
+      "description": "Prior similar failures used for 'has this happened before?' reasoning."
+    },
+    "failures": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/failure" }
+    },
+    "trust": { "$ref": "#/$defs/trust" }
+  },
+  "$defs": {
+    "failure": {
+      "type": "object",
+      "required": ["id", "test", "failure"],
+      "properties": {
+        "id": { "type": "string" },
+        "test": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "suite": { "type": "string" },
+            "file": { "type": "string" },
+            "classname": { "type": "string" },
+            "framework": { "type": "string" },
+            "durationMs": { "type": ["number", "null"] },
+            "status": { "type": "string" }
+          }
+        },
+        "failure": {
+          "type": "object",
+          "properties": {
+            "message": { "type": "string" },
+            "type": { "type": "string" },
+            "stackTrace": { "type": "string" },
+            "stdout": { "type": "string" },
+            "stderr": { "type": "string" }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "logs": { "type": "array" },
+            "screenshots": { "type": "array" },
+            "apiResponses": { "type": "array" }
+          }
+        }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "description": "Evidence completeness score. AI recommendations never skip human approval.",
+      "properties": {
+        "evidenceScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "band": { "type": "string", "enum": ["low", "medium", "high"] },
+        "presentEvidence": { "type": "array", "items": { "type": "string" } },
+        "missingEvidence": { "type": "array", "items": { "type": "string" } },
+        "humanApprovalRequired": { "type": "boolean", "const": true },
+        "proceedToClassification": { "type": "boolean" }
+      }
+    }
+  }
+}

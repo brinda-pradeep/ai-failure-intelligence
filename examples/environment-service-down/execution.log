@@ -1,0 +1,7 @@
+2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging
+2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080
+2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize
+2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize
+2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080
+2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)
+2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.

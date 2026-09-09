@@ -1,0 +1,15 @@
+{
+  "services": [
+    {
+      "name": "payment-svc",
+      "endpoint": "http://payment-svc:8080",
+      "status": "NotReady",
+      "reason": "ImagePullBackOff during shared-cluster maintenance window"
+    },
+    {
+      "name": "payments-api",
+      "endpoint": "http://payments-api:80",
+      "status": "Ready"
+    }
+  ]
+}

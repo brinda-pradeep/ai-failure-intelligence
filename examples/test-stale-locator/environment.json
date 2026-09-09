@@ -1,0 +1,6 @@
+{
+  "STOREFRONT_URL": "https://storefront.staging.internal",
+  "CI": "true",
+  "BUILD_ID": "2026.09.04.204",
+  "BUILD_DEFINITION": "storefront-e2e"
+}

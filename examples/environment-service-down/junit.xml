@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Payments.Api.Tests" tests="2" failures="1" errors="0" time="32.01" timestamp="2026-09-04T02:11:00">
+  <testcase classname="Payments.Api.Tests.AuthorizationTests" name="lists_saved_instruments" time="1.02" />
+  <testcase classname="Payments.Api.Tests.AuthorizationTests" name="authorizes_payment" time="30.99">
+    <failure type="System.Net.Http.HttpRequestException" message="A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080">
+System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).
+   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55
+---
+System.Net.Sockets.SocketException: Connection timed out
+   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)
+    </failure>
+    <system-err>
+curl: (28) Connection timed out after 30000 ms to payment-svc:8080
+No HTTP status received.
+    </system-err>
+  </testcase>
+</testsuite>
