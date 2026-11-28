@@ -130,11 +130,18 @@ function ConvertTo-InvariantMilliseconds {
     return [int][math]::Round($seconds * 1000)
 }
 
+function ConvertTo-UnixNewlines {
+    param([string]$Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $Text }
+    return (($Text -replace "`r`n", "`n") -replace "`r", "`n")
+}
+
 function Get-LogExcerpt {
     param([string]$Path, [int]$MaxChars = 4000)
     $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
     if ([string]::IsNullOrWhiteSpace($raw)) { return '' }
-    $raw = $raw.Trim()
+    # Checkout uses LF. A Windows working tree may still hold CRLF. Store one form.
+    $raw = (ConvertTo-UnixNewlines -Text $raw).Trim()
     if ($raw.Length -le $MaxChars) { return (Protect-SensitiveText -Text $raw) }
 
     $lines = @($raw -split "`r?`n")
@@ -547,7 +554,7 @@ if (-not (Test-Path -LiteralPath $resolvedArtifacts -PathType Container)) {
 
 $files = @()
 if (Test-Path -LiteralPath $resolvedArtifacts -PathType Container) {
-    $files = @(Get-ChildItem -LiteralPath $resolvedArtifacts -Recurse -File)
+    $files = @(Get-ChildItem -LiteralPath $resolvedArtifacts -Recurse -File | Sort-Object { $_.FullName.Replace('\', '/').ToLowerInvariant() })
 }
 else {
     $files = @(Get-Item -LiteralPath $resolvedArtifacts)

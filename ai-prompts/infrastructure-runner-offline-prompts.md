@@ -85,7 +85,7 @@ Do NOT classify the failure yet. Do NOT recommend a fix yet.
         "apiResponses": [],
         "logs": [
           {
-            "excerpt": "2026-09-04T19:12:01.000Z ERROR kubelet Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18\r\n2026-09-04T19:12:08.000Z ERROR runner scale-set linux-x64 ImagePullBackOff\r\n2026-09-04T19:12:09.000Z ERROR job checkout-smoke never started the test host",
+            "excerpt": "2026-09-04T19:12:01.000Z ERROR kubelet Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18\n2026-09-04T19:12:08.000Z ERROR runner scale-set linux-x64 ImagePullBackOff\n2026-09-04T19:12:09.000Z ERROR job checkout-smoke never started the test host",
             "name": "execution.log",
             "path": "execution.log"
           }

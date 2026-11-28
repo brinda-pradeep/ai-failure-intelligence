@@ -49,7 +49,16 @@ function Read-JsonFile {
     if ([string]::IsNullOrWhiteSpace($raw)) {
         throw "JSON file is empty: $Path"
     }
-    return $raw | ConvertFrom-Json
+    # PowerShell 7 sends a JSON array down the pipeline one element at a time.
+    # -NoEnumerate keeps the array, including a one-element history file.
+    $params = @{ InputObject = $raw }
+    if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('NoEnumerate')) {
+        $params.NoEnumerate = $true
+    }
+    $parsed = ConvertFrom-Json @params
+    $isList = $parsed -is [System.Collections.IEnumerable] -and $parsed -isnot [string] -and $parsed -isnot [System.Management.Automation.PSCustomObject]
+    if ($isList) { return ,$parsed }
+    return $parsed
 }
 
 function ConvertTo-PlainMap {

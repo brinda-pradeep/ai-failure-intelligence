@@ -17,17 +17,35 @@ BeforeAll {
 
     function script:Read-BundleFile {
         param([string]$Path)
-        return (Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+        $params = @{ InputObject = $raw }
+        if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('NoEnumerate')) {
+            $params.NoEnumerate = $true
+        }
+        $parsed = ConvertFrom-Json @params
+        $isList = $parsed -is [System.Collections.IEnumerable] -and $parsed -isnot [string] -and $parsed -isnot [System.Management.Automation.PSCustomObject]
+        if ($isList) { return ,$parsed }
+        return $parsed
+    }
+
+    function script:Test-SingleValue {
+        param($Value)
+        if ($null -eq $Value) { return $true }
+        if ($Value -is [string]) { return $true }
+        if ($Value -is [System.Management.Automation.PSCustomObject]) { return $true }
+        return -not ($Value -is [System.Collections.IEnumerable])
     }
 
     function script:Get-ItemCount {
         param($Value)
         if ($null -eq $Value) { return 0 }
+        if (Test-SingleValue $Value) { return 1 }
         return @($Value).Count
     }
 
     function script:Get-FirstItem {
         param($Value)
+        if (Test-SingleValue $Value) { return $Value }
         return @($Value)[0]
     }
 
@@ -170,6 +188,20 @@ Describe 'Get-FailureEvidence' {
         (Get-ItemCount $failure.evidence.screenshots) | Should -Be 1
         (Get-FirstItem $failure.evidence.screenshots).path | Should -Be 'test-results/checkout-submits-checkout-order/test-failed-1.png'
         @($bundle.sources | Where-Object { $_.kind -eq 'screenshot' }).Count | Should -Be 1
+    }
+
+    It 'stores a CRLF log excerpt with LF newlines' {
+        $drop = Join-Path $script:TempRoot 'crlf-log'
+        New-Item -ItemType Directory -Path $drop | Out-Null
+        Copy-Item (Join-Path $script:RepoRoot 'tests\fixtures\low-score\junit.xml') (Join-Path $drop 'junit.xml')
+        [System.IO.File]::WriteAllText((Join-Path $drop 'execution.log'), "alpha`r`nbeta`r`n")
+        $out = Join-Path $script:TempRoot 'crlf.json'
+        Invoke-Collector -ArtifactPath $drop -OutputPath $out | Out-Null
+        $bundle = Read-BundleFile $out
+        $failure = Get-FirstItem $bundle.failures
+        $log = Get-FirstItem $failure.evidence.logs
+        $log.excerpt | Should -Be "alpha`nbeta"
+        $log.excerpt | Should -Not -Match "`r"
     }
 
     It 'attributes a shared log and API body to the matching failure only' {

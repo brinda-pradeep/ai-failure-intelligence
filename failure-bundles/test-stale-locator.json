@@ -42,7 +42,7 @@
             "name": "error-context"
           },
           {
-            "excerpt": "2026-09-04T16:04:11.002Z INFO  storefront.web started. NODE_ENV=staging\r\n2026-09-04T16:04:12.110Z INFO  GET /checkout 200\r\n2026-09-04T16:04:13.004Z INFO  GET /api/cart 200 items=2\r\n2026-09-04T16:04:14.221Z INFO  Rendered checkout CTA data-testid=place-order (legacy id submit-btn removed in storefront 6.4.0)\r\n2026-09-04T16:04:41.330Z WARN  No POST /api/orders observed during test window\r\n2026-09-04T16:04:44.000Z INFO  Test runner aborted after 30s timeout",
+            "excerpt": "2026-09-04T16:04:11.002Z INFO  storefront.web started. NODE_ENV=staging\n2026-09-04T16:04:12.110Z INFO  GET /checkout 200\n2026-09-04T16:04:13.004Z INFO  GET /api/cart 200 items=2\n2026-09-04T16:04:14.221Z INFO  Rendered checkout CTA data-testid=place-order (legacy id submit-btn removed in storefront 6.4.0)\n2026-09-04T16:04:41.330Z WARN  No POST /api/orders observed during test window\n2026-09-04T16:04:44.000Z INFO  Test runner aborted after 30s timeout",
             "name": "execution.log",
             "path": "execution.log"
           }
