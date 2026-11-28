@@ -6,8 +6,9 @@
     Implements the deterministic half of the failure-intelligence pipeline:
     collect, normalize, correlate, and score evidence completeness.
 
-    Reads JUnit XML, Playwright JSON reports, log files, environment / build /
-    git / dependency sidecars, and optional historical failures. Live git
+    Reads JUnit XML, Playwright JSON reports, log files, screenshot images,
+    API captures, environment / configuration / build / git / dependency
+    sidecars, and optional historical failures from the same drop. Live git
     metadata is taken from the build sourceVersion when that file is present,
     otherwise from HEAD.
 
@@ -500,6 +501,29 @@ function Test-TextContains {
     return $Haystack.IndexOf($Needle, [StringComparison]::OrdinalIgnoreCase) -ge 0
 }
 
+function Test-ScreenshotBelongsToFailure {
+    param($Shot, $Failure)
+    $path = ([string]$Shot.path).Replace('\', '/')
+    $name = [string]$Failure.test.name
+    if ($name.Length -ge 4 -and (Test-TextContains -Haystack $path -Needle $name)) { return $true }
+    $slug = New-Slug -Text $name
+    if ($slug -and $slug -ne 'failure' -and $slug.Length -ge 6 -and (Test-TextContains -Haystack $path -Needle $slug)) { return $true }
+    return $false
+}
+
+function Add-ScreenshotOnce {
+    param($Failure, $Shot)
+    $path = [string]$Shot.path
+    foreach ($existing in @($Failure.evidence.screenshots)) {
+        $existingPath = [string](Get-Field -Object $existing -Name 'path' -Default '')
+        if ($existingPath -and $existingPath.Equals($path, [StringComparison]::OrdinalIgnoreCase)) { return }
+    }
+    [void]$Failure.evidence.screenshots.Add(@{
+        name = [string]$Shot.name
+        path = $path
+    })
+}
+
 function Add-RunCounts {
     param($Total, $Slice)
     $Total.tests += [int]$Slice.tests
@@ -533,6 +557,7 @@ $sources = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $sharedLogs = New-Object System.Collections.ArrayList
 $sharedApis = New-Object System.Collections.ArrayList
+$sharedShots = New-Object System.Collections.ArrayList
 $warnings = New-Object System.Collections.ArrayList
 $correlation = @{
     build         = @{}
@@ -645,6 +670,15 @@ foreach ($file in $files) {
             excerpt = (Get-LogExcerpt -Path $file.FullName)
         })
         [void]$sources.Add((New-Source -Kind 'log' -Path $rel))
+        continue
+    }
+
+    if ($ext -in @('.png', '.jpg', '.jpeg', '.webp', '.gif')) {
+        [void]$sharedShots.Add(@{
+            name = $file.Name
+            path = $rel
+        })
+        [void]$sources.Add((New-Source -Kind 'screenshot' -Path $rel))
     }
 }
 
@@ -728,6 +762,7 @@ foreach ($failure in $failures) {
 
 $unmatchedLogs = New-Object System.Collections.ArrayList
 $unmatchedApis = New-Object System.Collections.ArrayList
+$unmatchedShots = New-Object System.Collections.ArrayList
 $onlyFailure = $failures.Count -eq 1
 
 foreach ($log in $sharedLogs) {
@@ -744,6 +779,17 @@ foreach ($log in $sharedLogs) {
         }
     }
     if (-not $attached) { [void]$unmatchedLogs.Add($log) }
+}
+
+foreach ($shot in $sharedShots) {
+    $attached = $false
+    foreach ($failure in $failures) {
+        if ($onlyFailure -or (Test-ScreenshotBelongsToFailure -Shot $shot -Failure $failure)) {
+            Add-ScreenshotOnce -Failure $failure -Shot $shot
+            $attached = $true
+        }
+    }
+    if (-not $attached) { [void]$unmatchedShots.Add($shot) }
 }
 
 foreach ($api in $sharedApis) {
@@ -782,6 +828,14 @@ if ([string]::IsNullOrWhiteSpace($bundleId)) {
 
 $trust = Get-TrustAssessment -Failures $failures -Correlation $correlation -History $history -HistoryConsulted $historyConsulted
 
+$sharedEvidence = @{
+    logs         = $unmatchedLogs
+    apiResponses = $unmatchedApis
+}
+if ($unmatchedShots.Count -gt 0) {
+    $sharedEvidence.screenshots = $unmatchedShots
+}
+
 $bundle = @{
     schemaVersion    = '1.1'
     id               = $bundleId
@@ -792,10 +846,7 @@ $bundle = @{
     history          = $history
     run              = $run
     failures         = $failures
-    sharedEvidence   = @{
-        logs         = $unmatchedLogs
-        apiResponses = $unmatchedApis
-    }
+    sharedEvidence   = $sharedEvidence
     warnings         = $warnings
     trust            = $trust
 }

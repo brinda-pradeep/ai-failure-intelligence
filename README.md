@@ -129,6 +129,7 @@ Point `-ArtifactPath` at a CI drop folder that contains `*.xml` / Playwright JSO
 | `git-context.json` | Commit, subject, changed files (or pass `-GitPath`) |
 | `dependencies.json` | Downstream service health |
 | `api-response.json` | Captured HTTP request/response |
+| `*.png`, `*.jpg`, `*.jpeg`, `*.webp`, `*.gif` | Screenshot files from the drop |
 | `similar-failures.json` or `history.json` | Prior cases found in the drop itself |
 
 Optional live git correlation uses `build.json` `sourceVersion` when that property is set, and falls back to HEAD only when that commit is not in the clone:
@@ -149,7 +150,7 @@ A bundle below the classification gate does not generate prompts unless you pass
 
 ### 1. Collect
 
-`Get-FailureEvidence.ps1` gathers failed test cases from JUnit or Playwright output and attaches logs, screenshots (paths), API responses, environment, configuration, build, commit, and dependency sidecars from the same folder. A shared log or API capture is attached to a failure only when the failure mentions it, or when the drop contains a single failure. Anything that cannot be attributed stays on `sharedEvidence`. Parse errors are reported. Secret-like environment values and tokens in logs are redacted before they are written.
+`Get-FailureEvidence.ps1` gathers failed test cases from JUnit or Playwright output and attaches logs, screenshots (paths), API responses, environment, configuration, build, commit, and dependency sidecars from the same folder. A shared log, screenshot, or API capture is attached to a failure only when that failure is named in it, or when the drop contains a single failure. Anything that cannot be attributed stays on `sharedEvidence`. Playwright screenshots are also taken from report attachments. Parse errors are reported. Secret-like environment values and tokens in logs are redacted before they are written.
 
 ### 2. Normalize
 

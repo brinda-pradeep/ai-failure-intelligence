@@ -136,6 +136,42 @@ Describe 'Get-FailureEvidence' {
         $bundle.trust.notApplicableEvidence | Should -Contain 'apiResponse'
     }
 
+    It 'collects screenshot files from the drop and attributes them by test name' {
+        $drop = Join-Path $script:TempRoot 'shot-drop'
+        New-Item -ItemType Directory -Path $drop | Out-Null
+        Copy-Item (Join-Path $script:RepoRoot 'tests\fixtures\two-failures\junit.xml') (Join-Path $drop 'junit.xml')
+        $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        [System.IO.File]::WriteAllBytes((Join-Path $drop 'creates_order_returns_created-failed.png'), $png)
+        [System.IO.File]::WriteAllBytes((Join-Path $drop 'unrelated.png'), $png)
+        $out = Join-Path $script:TempRoot 'shots.json'
+        Invoke-Collector -ArtifactPath $drop -OutputPath $out | Out-Null
+        $bundle = Read-BundleFile $out
+        $order = @($bundle.failures | Where-Object { $_.test.name -eq 'creates_order_returns_created' })[0]
+        $list = @($bundle.failures | Where-Object { $_.test.name -eq 'lists_orders_returns_200' })[0]
+        (Get-ItemCount $order.evidence.screenshots) | Should -Be 1
+        (Get-FirstItem $order.evidence.screenshots).path | Should -Be 'creates_order_returns_created-failed.png'
+        (Get-ItemCount $list.evidence.screenshots) | Should -Be 0
+        (Get-ItemCount $bundle.sharedEvidence.screenshots) | Should -Be 1
+        @($bundle.sources | Where-Object { $_.kind -eq 'screenshot' }).Count | Should -Be 2
+    }
+
+    It 'keeps a Playwright attachment and the same drop file as one screenshot' {
+        $drop = Join-Path $script:TempRoot 'pw-shot'
+        New-Item -ItemType Directory -Path $drop | Out-Null
+        Copy-Item (Join-Path $script:RepoRoot 'examples\test-stale-locator\*') $drop
+        $shotDir = Join-Path $drop 'test-results\checkout-submits-checkout-order'
+        New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
+        $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        [System.IO.File]::WriteAllBytes((Join-Path $shotDir 'test-failed-1.png'), $png)
+        $out = Join-Path $script:TempRoot 'pw-shot.json'
+        Invoke-Collector -ArtifactPath $drop -OutputPath $out -CollectedAt '2026-09-04T16:04:44Z' | Out-Null
+        $bundle = Read-BundleFile $out
+        $failure = Get-FirstItem $bundle.failures
+        (Get-ItemCount $failure.evidence.screenshots) | Should -Be 1
+        (Get-FirstItem $failure.evidence.screenshots).path | Should -Be 'test-results/checkout-submits-checkout-order/test-failed-1.png'
+        @($bundle.sources | Where-Object { $_.kind -eq 'screenshot' }).Count | Should -Be 1
+    }
+
     It 'attributes a shared log and API body to the matching failure only' {
         $out = Join-Path $script:TempRoot 'two.json'
         Invoke-Collector -ArtifactPath (Join-Path $script:RepoRoot 'tests\fixtures\two-failures') -OutputPath $out | Out-Null

@@ -56,11 +56,12 @@
     },
     "sharedEvidence": {
       "type": "object",
-      "description": "Logs and API captures that could not be attributed to a single failure.",
+      "description": "Logs, screenshot files, and API captures that could not be attributed to a single failure. screenshots is omitted when every image was attached.",
       "required": ["logs", "apiResponses"],
       "properties": {
         "logs": { "type": "array" },
-        "apiResponses": { "type": "array" }
+        "apiResponses": { "type": "array" },
+        "screenshots": { "type": "array" }
       }
     },
     "warnings": {
