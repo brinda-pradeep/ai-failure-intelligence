@@ -1,6 +1,8 @@
-# Shared JSON helpers for Windows PowerShell 5.1 (no JavaScriptSerializer).
+# Shared JSON encoder for Windows PowerShell 5.1 and PowerShell 7.
 # PowerShell wrappers on .NET objects create circular graphs; this encoder
 # only walks dictionaries, lists, and NoteProperty objects.
+# Object keys are sorted so the same bundle always serializes the same way.
+# Newlines are LF so Windows and Linux produce identical bytes.
 
 function ConvertTo-PlainJson {
     param(
@@ -15,14 +17,21 @@ function ConvertTo-PlainJson {
 
 function Get-JsonNoteNames {
     param($Object)
-    $names = New-Object System.Collections.ArrayList
+    $names = New-Object System.Collections.Generic.List[string]
     if ($null -eq $Object) { return $names }
     foreach ($prop in $Object.PSObject.Properties) {
         if ($prop.MemberType -eq 'NoteProperty') {
-            [void]$names.Add($prop.Name)
+            $names.Add([string]$prop.Name)
         }
     }
     return $names
+}
+
+function Get-SortedKeys {
+    param([string[]]$Keys)
+    $copy = @($Keys)
+    [Array]::Sort($copy, [StringComparer]::Ordinal)
+    return $copy
 }
 
 function Write-JsonString {
@@ -84,7 +93,7 @@ function Write-JsonNode {
     }
 
     if ($Object -is [datetime]) {
-        Write-JsonString -Value $Object.ToUniversalTime().ToString('o') -Builder $Builder
+        Write-JsonString -Value $Object.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') -Builder $Builder
         return
     }
 
@@ -95,53 +104,57 @@ function Write-JsonNode {
 
     $pad = '  ' * $Indent
     $padInner = '  ' * ($Indent + 1)
+    $newline = "`n"
 
-    if ($Object -is [System.Collections.IDictionary]) {
+    # PSCustomObject implements IEnumerable on PowerShell 7. Note properties
+    # must win, or a bundle serializes as an array on Linux and an object on Windows.
+    $noteNames = @(Get-JsonNoteNames -Object $Object)
+    $isDictionary = $Object -is [System.Collections.IDictionary]
+    if ($noteNames.Count -gt 0 -and -not $isDictionary) {
+        $names = @(Get-SortedKeys -Keys $noteNames)
         [void]$Builder.Append('{')
-        $keys = @($Object.Keys)
+        if ($names.Count -eq 0) {
+            [void]$Builder.Append('}')
+            return
+        }
+        [void]$Builder.Append($newline)
+        for ($i = 0; $i -lt $names.Count; $i++) {
+            $name = [string]$names[$i]
+            [void]$Builder.Append($padInner)
+            Write-JsonString -Value $name -Builder $Builder
+            [void]$Builder.Append(': ')
+            Write-JsonNode -Object $Object.$name -Builder $Builder -Indent ($Indent + 1)
+            if ($i -lt $names.Count - 1) { [void]$Builder.Append(',') }
+            [void]$Builder.Append($newline)
+        }
+        [void]$Builder.Append($pad)
+        [void]$Builder.Append('}')
+        return
+    }
+
+    if ($isDictionary) {
+        $keys = @(Get-SortedKeys -Keys @($Object.Keys | ForEach-Object { [string]$_ }))
+        [void]$Builder.Append('{')
         if ($keys.Count -eq 0) {
             [void]$Builder.Append('}')
             return
         }
-        [void]$Builder.Append("`r`n")
+        [void]$Builder.Append($newline)
         for ($i = 0; $i -lt $keys.Count; $i++) {
             $key = [string]$keys[$i]
             [void]$Builder.Append($padInner)
             Write-JsonString -Value $key -Builder $Builder
             [void]$Builder.Append(': ')
-            Write-JsonNode -Object $Object[$keys[$i]] -Builder $Builder -Indent ($Indent + 1)
+            Write-JsonNode -Object $Object[$key] -Builder $Builder -Indent ($Indent + 1)
             if ($i -lt $keys.Count - 1) { [void]$Builder.Append(',') }
-            [void]$Builder.Append("`r`n")
+            [void]$Builder.Append($newline)
         }
         [void]$Builder.Append($pad)
         [void]$Builder.Append('}')
         return
     }
 
-    $noteNames = @(Get-JsonNoteNames -Object $Object)
     $isEnumerable = ($Object -is [System.Collections.IEnumerable] -and -not ($Object -is [string]))
-
-    if ($noteNames.Count -gt 0 -and -not $isEnumerable) {
-        [void]$Builder.Append('{')
-        if ($noteNames.Count -eq 0) {
-            [void]$Builder.Append('}')
-            return
-        }
-        [void]$Builder.Append("`r`n")
-        for ($i = 0; $i -lt $noteNames.Count; $i++) {
-            $name = [string]$noteNames[$i]
-            [void]$Builder.Append($padInner)
-            Write-JsonString -Value $name -Builder $Builder
-            [void]$Builder.Append(': ')
-            Write-JsonNode -Object $Object.$name -Builder $Builder -Indent ($Indent + 1)
-            if ($i -lt $noteNames.Count - 1) { [void]$Builder.Append(',') }
-            [void]$Builder.Append("`r`n")
-        }
-        [void]$Builder.Append($pad)
-        [void]$Builder.Append('}')
-        return
-    }
-
     if ($isEnumerable) {
         $items = @($Object)
         [void]$Builder.Append('[')
@@ -149,12 +162,12 @@ function Write-JsonNode {
             [void]$Builder.Append(']')
             return
         }
-        [void]$Builder.Append("`r`n")
+        [void]$Builder.Append($newline)
         for ($i = 0; $i -lt $items.Count; $i++) {
             [void]$Builder.Append($padInner)
             Write-JsonNode -Object $items[$i] -Builder $Builder -Indent ($Indent + 1)
             if ($i -lt $items.Count - 1) { [void]$Builder.Append(',') }
-            [void]$Builder.Append("`r`n")
+            [void]$Builder.Append($newline)
         }
         [void]$Builder.Append($pad)
         [void]$Builder.Append(']')

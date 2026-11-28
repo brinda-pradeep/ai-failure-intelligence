@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brinda-pradeep/ai-failure-intelligence/schema/diagnosis.schema.json",
+  "title": "ApprovedDiagnosis",
+  "description": "Stage 5 verdict. Save-DiagnosisHistory.ps1 appends this to a history file only when verdict is approve-for-engineer-review and the engineer passes -Approve.",
+  "type": "object",
+  "required": ["verdict", "primaryCategory", "testName", "summary", "nextAction"],
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["approve-for-engineer-review", "request-more-evidence", "reject-as-unsupported"]
+    },
+    "primaryCategory": {
+      "type": "string",
+      "enum": ["test", "product", "configuration", "environment", "infrastructure", "dependency"]
+    },
+    "testName": { "type": "string", "minLength": 1 },
+    "failureId": { "type": "string" },
+    "bundleId": { "type": "string" },
+    "summary": { "type": "string", "minLength": 1 },
+    "nextAction": {
+      "type": "string",
+      "enum": ["fix-test", "fix-product", "fix-config", "retry-environment", "page-platform", "collect-more-evidence"]
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "date": { "type": "string" }
+  }
+}

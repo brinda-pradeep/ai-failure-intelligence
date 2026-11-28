@@ -8,7 +8,12 @@
 
     Reads JUnit XML, Playwright JSON reports, log files, environment / build /
     git / dependency sidecars, and optional historical failures. Live git
-    metadata is added when -GitPath is supplied and git is available.
+    metadata is taken from the build sourceVersion when that file is present,
+    otherwise from HEAD.
+
+    History is opt-in. Pass -HistoryPath, or drop similar-failures.json /
+    history.json in the artifact folder. Only entries that match a failing
+    test name or a changed file are attached.
 
     AI classification is intentionally NOT performed here. The bundle is the
     input to Generate-DiagnosticPrompts.ps1.
@@ -17,13 +22,17 @@
     File or directory containing failure artifacts (JUnit, Playwright JSON, logs, sidecars).
 
 .PARAMETER GitPath
-    Optional path to the source repository used to correlate the failing build with HEAD commit metadata.
+    Optional path to the source repository used to correlate the failing build.
 
 .PARAMETER HistoryPath
-    Optional JSON file of prior similar failures. Defaults to examples/history/similar-failures.json when present.
+    Optional JSON file of prior failures. Rows that do not match this run are omitted.
+    There is no default. The sample file is examples/history/similar-failures.json.
 
 .PARAMETER FailureId
     Optional identifier for the output bundle. Defaults to the artifact folder name.
+
+.PARAMETER CollectedAt
+    Optional UTC timestamp for reproducible bundles. Defaults to the current time.
 
 .PARAMETER SaveToFile
     When set, writes the bundle to failure-bundles/{id}.json.
@@ -32,10 +41,7 @@
     Optional explicit output file path. Overrides the default SaveToFile location.
 
 .EXAMPLE
-    .\scripts\Get-FailureEvidence.ps1 -ArtifactPath .\examples\product-api-timeout -SaveToFile
-
-.EXAMPLE
-    .\scripts\Get-FailureEvidence.ps1 -ArtifactPath .\examples\test-stale-locator -HistoryPath .\examples\history\similar-failures.json -SaveToFile
+    .\scripts\Get-FailureEvidence.ps1 -ArtifactPath .\examples\product-api-500 -HistoryPath .\examples\history\similar-failures.json -SaveToFile
 #>
 [CmdletBinding()]
 param(
@@ -49,6 +55,8 @@ param(
 
     [string]$FailureId,
 
+    [string]$CollectedAt,
+
     [switch]$SaveToFile,
 
     [string]$OutputPath
@@ -59,13 +67,9 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot '_Json.ps1')
+. (Join-Path $PSScriptRoot '_Common.ps1')
 
-function ConvertTo-PrettyJson {
-    param([object]$InputObject)
-    return (ConvertTo-PlainJson -InputObject $InputObject)
-}
-
-function Get-RelativePathSafe {
+function Get-RelativeArtifactPath {
     param([string]$Base, [string]$Full)
     try {
         $basePath = (Resolve-Path -LiteralPath $Base).Path.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
@@ -80,53 +84,22 @@ function Get-RelativePathSafe {
     }
 }
 
-function ConvertTo-PlainMap {
-    param($Object)
-    if ($null -eq $Object) { return $null }
-    if ($Object -is [string] -or $Object -is [ValueType]) { return $Object }
-
-    if ($Object -is [System.Collections.IDictionary]) {
-        $map = @{}
-        foreach ($key in @($Object.Keys)) { $map[[string]$key] = ConvertTo-PlainMap $Object[$key] }
-        return $map
-    }
-
-    if ($Object -is [System.Collections.IEnumerable] -and -not ($Object -is [string])) {
-        $list = New-Object System.Collections.ArrayList
-        foreach ($item in $Object) { [void]$list.Add((ConvertTo-PlainMap $item)) }
-        return $list
-    }
-
-    $map = @{}
-    foreach ($prop in $Object.PSObject.Properties) {
-        if ($prop.MemberType -ne 'NoteProperty') { continue }
-        $map[$prop.Name] = ConvertTo-PlainMap $prop.Value
-    }
-    return $map
-}
-
-function Read-JsonFile {
+function Read-XmlDocument {
     param([string]$Path)
-    $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-    return $raw | ConvertFrom-Json
-}
-
-function Get-NoteProperty {
-    param($Object, [string]$Name, $Default = $null)
-    if ($null -eq $Object) { return $Default }
-    foreach ($prop in $Object.PSObject.Properties) {
-        if ($prop.Name -eq $Name) { return $prop.Value }
+    $settings = New-Object System.Xml.XmlReaderSettings
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.XmlResolver = $null
+    $reader = $null
+    try {
+        $reader = [System.Xml.XmlReader]::Create($Path, $settings)
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load($reader)
+        return $doc
     }
-    return $Default
-}
-
-function Get-LogExcerpt {
-    param([string]$Path, [int]$MaxChars = 4000)
-    $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-    if ([string]::IsNullOrWhiteSpace($raw)) { return '' }
-    $raw = $raw.Trim()
-    if ($raw.Length -le $MaxChars) { return $raw }
-    return $raw.Substring($raw.Length - $MaxChars)
+    finally {
+        if ($null -ne $reader) { $reader.Dispose() }
+    }
 }
 
 function New-Source {
@@ -134,169 +107,255 @@ function New-Source {
     return @{ kind = $Kind; path = $Path }
 }
 
-function Test-JUnitXml {
+function New-EmptyEvidence {
+    return @{
+        logs         = New-Object System.Collections.ArrayList
+        screenshots  = New-Object System.Collections.ArrayList
+        apiResponses = New-Object System.Collections.ArrayList
+    }
+}
+
+function ConvertTo-InvariantMilliseconds {
+    param([string]$SecondsText)
+    if ([string]::IsNullOrWhiteSpace($SecondsText)) { return $null }
+    $seconds = 0.0
+    $ok = [double]::TryParse(
+        $SecondsText,
+        [System.Globalization.NumberStyles]::Float,
+        [System.Globalization.CultureInfo]::InvariantCulture,
+        [ref]$seconds
+    )
+    if (-not $ok) { return $null }
+    return [int][math]::Round($seconds * 1000)
+}
+
+function Get-LogExcerpt {
+    param([string]$Path, [int]$MaxChars = 4000)
+    $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($raw)) { return '' }
+    $raw = $raw.Trim()
+    if ($raw.Length -le $MaxChars) { return (Protect-SensitiveText -Text $raw) }
+
+    $lines = @($raw -split "`r?`n")
+    $index = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '(?i)exception|error|fail|timed out|timeout|ImagePull') {
+            $index = $i
+            break
+        }
+    }
+    if ($index -lt 0) { $index = $lines.Count - 1 }
+    $start = $index - 15
+    if ($start -lt 0) { $start = 0 }
+    $end = $index + 25
+    if ($end -ge $lines.Count) { $end = $lines.Count - 1 }
+    $slice = ($lines[$start..$end] -join "`n").Trim()
+    if ($slice.Length -gt $MaxChars) { $slice = $slice.Substring(0, $MaxChars) }
+    return (Protect-SensitiveText -Text $slice)
+}
+
+function ConvertTo-StreamText {
+    param($Value)
+    if ($null -eq $Value) { return '' }
+    if ($Value -is [string]) { return (Protect-SensitiveText -Text $Value.Trim()) }
+    $parts = New-Object System.Collections.Generic.List[string]
+    foreach ($item in @($Value)) {
+        if ($null -eq $item) { continue }
+        if ($item -is [string]) {
+            $parts.Add($item)
+            continue
+        }
+        $text = Get-Field -Object $item -Name 'text' -Default ''
+        if (-not [string]::IsNullOrWhiteSpace([string]$text)) { $parts.Add([string]$text) }
+    }
+    return (Protect-SensitiveText -Text (($parts -join "`n").Trim()))
+}
+
+function Get-JUnitRunSlice {
     param([xml]$Document)
-    return $null -ne $Document.SelectSingleNode('//testcase')
+    $cases = @($Document.SelectNodes('//testcase'))
+    $tests = $cases.Count
+    $failures = 0
+    $errors = 0
+    $skipped = 0
+    foreach ($case in $cases) {
+        if ($case.SelectSingleNode('failure')) { $failures++ }
+        elseif ($case.SelectSingleNode('error')) { $errors++ }
+        elseif ($case.SelectSingleNode('skipped')) { $skipped++ }
+    }
+    return @{ tests = $tests; failures = $failures; errors = $errors; skipped = $skipped }
 }
 
 function ConvertFrom-JUnitFile {
     param([string]$Path, [string]$DisplayPath)
 
-    [xml]$doc = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-    if (-not (Test-JUnitXml -Document $doc)) { return @() }
+    $doc = Read-XmlDocument -Path $Path
+    $cases = @($doc.SelectNodes('//testcase'))
+    if ($cases.Count -eq 0) { return ,@() }
 
     $results = New-Object System.Collections.ArrayList
-    foreach ($case in $doc.SelectNodes('//testcase')) {
+    foreach ($case in $cases) {
         $failureNode = $case.SelectSingleNode('failure|error')
         if ($null -eq $failureNode) { continue }
 
-        $durationMs = $null
-        if ($case.time) {
-            $seconds = 0.0
-            if ([double]::TryParse($case.time, [ref]$seconds)) {
-                $durationMs = [int][math]::Round($seconds * 1000)
-            }
-        }
+        $status = 'failed'
+        if ($case.SelectSingleNode('error') -and -not $case.SelectSingleNode('failure')) { $status = 'error' }
 
         $stdout = ''
         $stderr = ''
         $outNode = $case.SelectSingleNode('system-out')
         $errNode = $case.SelectSingleNode('system-err')
-        if ($outNode) { $stdout = [string]$outNode.InnerText }
-        if ($errNode) { $stderr = [string]$errNode.InnerText }
+        if ($outNode) { $stdout = Protect-SensitiveText -Text ([string]$outNode.InnerText).Trim() }
+        if ($errNode) { $stderr = Protect-SensitiveText -Text ([string]$errNode.InnerText).Trim() }
 
-        $stack = [string]$failureNode.InnerText
-        $message = [string]$failureNode.GetAttribute('message')
-        if ([string]::IsNullOrWhiteSpace($message)) { $message = $stack.Split("`n")[0] }
+        $stack = Protect-SensitiveText -Text ([string]$failureNode.InnerText).Trim()
+        $message = Protect-SensitiveText -Text ([string]$failureNode.GetAttribute('message')).Trim()
+        if ([string]::IsNullOrWhiteSpace($message)) {
+            $message = $stack.Split("`n")[0].Trim()
+        }
 
         [void]$results.Add(@{
-            id         = ''
-            test       = @{
+            id       = ''
+            test     = @{
                 name       = [string]$case.GetAttribute('name')
                 suite      = [string]$case.GetAttribute('classname')
                 file       = $DisplayPath
                 classname  = [string]$case.GetAttribute('classname')
                 framework  = 'junit'
-                durationMs = $durationMs
-                status     = 'failed'
+                durationMs = (ConvertTo-InvariantMilliseconds -SecondsText ([string]$case.GetAttribute('time')))
+                status     = $status
             }
-            failure    = @{
-                message    = $message.Trim()
+            failure  = @{
+                message    = $message
                 type       = [string]$failureNode.GetAttribute('type')
-                stackTrace = $stack.Trim()
-                stdout     = $stdout.Trim()
-                stderr     = $stderr.Trim()
+                stackTrace = $stack
+                stdout     = $stdout
+                stderr     = $stderr
             }
-            evidence   = @{
-                logs         = New-Object System.Collections.ArrayList
-                screenshots  = New-Object System.Collections.ArrayList
-                apiResponses = New-Object System.Collections.ArrayList
-            }
+            evidence = (New-EmptyEvidence)
         })
     }
-    return $results
+    return ,@($results.ToArray())
+}
+
+function Get-PlaywrightStats {
+    param($Node, $Stats)
+    if ($null -eq $Node) { return }
+    $specs = @(Get-FieldList -Object $Node -Name 'specs')
+    foreach ($spec in $specs) {
+        if ($null -eq $spec) { continue }
+        foreach ($test in @(Get-FieldList -Object $spec -Name 'tests')) {
+            if ($null -eq $test) { continue }
+            $Stats.tests++
+            $status = [string](Get-Field -Object $test -Name 'status' -Default '')
+            if ($status -eq 'skipped') { $Stats.skipped++ }
+            elseif ($status -in @('unexpected', 'failed', 'timedOut', 'interrupted')) { $Stats.failures++ }
+        }
+    }
+    foreach ($suite in @(Get-FieldList -Object $Node -Name 'suites')) {
+        Get-PlaywrightStats -Node $suite -Stats $Stats
+    }
 }
 
 function Get-PlaywrightFailedTests {
-    param($Node, [string]$FileHint)
+    param($Node, [string]$FileHint, $Results)
+    if ($null -eq $Node) { return }
 
-    $results = New-Object System.Collections.ArrayList
-    if ($null -eq $Node) { return $results }
+    $nodeFile = Get-Field -Object $Node -Name 'file'
+    if ($nodeFile) { $FileHint = [string]$nodeFile }
 
-    $fileHint = $FileHint
-    $nodeFile = Get-NoteProperty -Object $Node -Name 'file'
-    if ($nodeFile) { $fileHint = [string]$nodeFile }
+    $specs = @(Get-FieldList -Object $Node -Name 'specs')
+    foreach ($spec in $specs) {
+        if ($null -eq $spec) { continue }
+        $specFile = $FileHint
+        $specFileValue = Get-Field -Object $spec -Name 'file'
+        if ($specFileValue) { $specFile = [string]$specFileValue }
+        foreach ($test in @(Get-FieldList -Object $spec -Name 'tests')) {
+            $attempt = 0
+            foreach ($result in @(Get-FieldList -Object $test -Name 'results')) {
+                $attempt++
+                $status = [string](Get-Field -Object $result -Name 'status' -Default '')
+                if ($status -notin @('failed', 'timedOut', 'interrupted', 'unexpected')) { continue }
 
-    $specs = Get-NoteProperty -Object $Node -Name 'specs'
-    if ($specs) {
-        foreach ($spec in @($specs)) {
-            $specFile = $fileHint
-            $specFileValue = Get-NoteProperty -Object $spec -Name 'file'
-            if ($specFileValue) { $specFile = [string]$specFileValue }
-            foreach ($test in @((Get-NoteProperty -Object $spec -Name 'tests' -Default @()))) {
-                foreach ($result in @((Get-NoteProperty -Object $test -Name 'results' -Default @()))) {
-                    $status = [string](Get-NoteProperty -Object $result -Name 'status')
-                    if ($status -notin @('failed', 'timedOut', 'interrupted', 'unexpected')) { continue }
-
-                    $message = ''
-                    $stack = ''
-                    $error = Get-NoteProperty -Object $result -Name 'error'
-                    if ($error) {
-                        $message = [string](Get-NoteProperty -Object $error -Name 'message' -Default '')
-                        $stack = [string](Get-NoteProperty -Object $error -Name 'stack' -Default '')
-                    }
-
-                    $screenshots = New-Object System.Collections.ArrayList
-                    $logs = New-Object System.Collections.ArrayList
-                    foreach ($att in @((Get-NoteProperty -Object $result -Name 'attachments' -Default @()))) {
-                        $name = [string](Get-NoteProperty -Object $att -Name 'name' -Default '')
-                        $path = [string](Get-NoteProperty -Object $att -Name 'path' -Default '')
-                        $body = Get-NoteProperty -Object $att -Name 'body'
-                        $contentType = [string](Get-NoteProperty -Object $att -Name 'contentType' -Default '')
-                        if ($name -match 'screenshot' -or $contentType -match 'image/') {
-                            [void]$screenshots.Add(@{ name = $name; path = $path })
-                        }
-                        elseif ($body) {
-                            [void]$logs.Add(@{ name = $name; excerpt = [string]$body })
-                        }
-                    }
-
-                    $durationMs = $null
-                    $duration = Get-NoteProperty -Object $result -Name 'duration'
-                    if ($null -ne $duration) { $durationMs = [int]$duration }
-
-                    $projectName = Get-NoteProperty -Object $test -Name 'projectName' -Default ''
-                    [void]$results.Add(@{
-                        id       = ''
-                        test     = @{
-                            name       = [string](Get-NoteProperty -Object $spec -Name 'title' -Default '')
-                            suite      = [string](Get-NoteProperty -Object $Node -Name 'title' -Default '')
-                            file       = $specFile
-                            classname  = [string]$projectName
-                            framework  = 'playwright'
-                            durationMs = $durationMs
-                            status     = $status
-                        }
-                        failure  = @{
-                            message    = $message.Trim()
-                            type       = 'PlaywrightError'
-                            stackTrace = $stack.Trim()
-                            stdout     = ''
-                            stderr     = ''
-                        }
-                        evidence = @{
-                            logs         = $logs
-                            screenshots  = $screenshots
-                            apiResponses = New-Object System.Collections.ArrayList
-                        }
-                    })
+                $message = ''
+                $stack = ''
+                $error = Get-Field -Object $result -Name 'error'
+                if ($error) {
+                    $message = Protect-SensitiveText -Text ([string](Get-Field -Object $error -Name 'message' -Default '')).Trim()
+                    $stack = Protect-SensitiveText -Text ([string](Get-Field -Object $error -Name 'stack' -Default '')).Trim()
                 }
+
+                $retry = Get-Field -Object $result -Name 'retry'
+                $attemptNumber = $attempt
+                if ($null -ne $retry -and (Test-WholeNumber $retry)) { $attemptNumber = [int]$retry + 1 }
+
+                $screenshots = New-Object System.Collections.ArrayList
+                $logs = New-Object System.Collections.ArrayList
+                foreach ($att in @(Get-FieldList -Object $result -Name 'attachments')) {
+                    $name = [string](Get-Field -Object $att -Name 'name' -Default '')
+                    $path = [string](Get-Field -Object $att -Name 'path' -Default '')
+                    $body = Get-Field -Object $att -Name 'body'
+                    $contentType = [string](Get-Field -Object $att -Name 'contentType' -Default '')
+                    if ($name -match '(?i)screenshot' -or $contentType -match '(?i)image/') {
+                        [void]$screenshots.Add(@{ name = $name; path = $path })
+                    }
+                    elseif ($null -ne $body -and -not [string]::IsNullOrWhiteSpace([string]$body)) {
+                        [void]$logs.Add(@{ name = $name; excerpt = (Protect-SensitiveText -Text ([string]$body)) })
+                    }
+                }
+
+                $durationMs = $null
+                $duration = Get-Field -Object $result -Name 'duration'
+                if ($null -ne $duration -and (Test-WholeNumber $duration)) { $durationMs = [int]$duration }
+
+                $projectName = [string](Get-Field -Object $test -Name 'projectName' -Default '')
+                [void]$Results.Add(@{
+                    id       = ''
+                    test     = @{
+                        name       = [string](Get-Field -Object $spec -Name 'title' -Default '')
+                        suite      = [string](Get-Field -Object $Node -Name 'title' -Default '')
+                        file       = $specFile
+                        classname  = $projectName
+                        framework  = 'playwright'
+                        durationMs = $durationMs
+                        status     = $status
+                        attempt    = $attemptNumber
+                    }
+                    failure  = @{
+                        message    = $message
+                        type       = 'PlaywrightError'
+                        stackTrace = $stack
+                        stdout     = (ConvertTo-StreamText -Value (Get-Field -Object $result -Name 'stdout'))
+                        stderr     = (ConvertTo-StreamText -Value (Get-Field -Object $result -Name 'stderr'))
+                    }
+                    evidence = @{
+                        logs         = $logs
+                        screenshots  = $screenshots
+                        apiResponses = (New-Object System.Collections.ArrayList)
+                    }
+                })
             }
         }
     }
 
-    foreach ($suite in @((Get-NoteProperty -Object $Node -Name 'suites' -Default @()))) {
-        foreach ($child in (Get-PlaywrightFailedTests -Node $suite -FileHint $fileHint)) {
-            [void]$results.Add($child)
-        }
+    foreach ($suite in @(Get-FieldList -Object $Node -Name 'suites')) {
+        Get-PlaywrightFailedTests -Node $suite -FileHint $FileHint -Results $Results
     }
-
-    return $results
 }
 
 function ConvertFrom-PlaywrightFile {
     param([string]$Path)
     $report = Read-JsonFile -Path $Path
-    return @(Get-PlaywrightFailedTests -Node $report -FileHint $Path)
+    $results = New-Object System.Collections.ArrayList
+    Get-PlaywrightFailedTests -Node $report -FileHint $Path -Results $results
+    $stats = @{ tests = 0; failures = 0; errors = 0; skipped = 0 }
+    Get-PlaywrightStats -Node $report -Stats $stats
+    return @{ failures = @($results.ToArray()); run = $stats }
 }
 
 function Test-PlaywrightReport {
     param($Object)
-    if ($null -eq $Object) { return $false }
-    foreach ($prop in $Object.PSObject.Properties) {
-        if ($prop.Name -eq 'suites') { return $true }
-    }
-    return $false
+    return $null -ne (Get-Field -Object $Object -Name 'suites')
 }
 
 function Get-GitExecutable {
@@ -326,37 +385,52 @@ function Invoke-GitQuiet {
 }
 
 function Get-LiveGitContext {
-    param([string]$Path)
+    param([string]$Path, [string]$Revision)
 
     $git = Get-GitExecutable
     if (-not $git) { return $null }
     if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    if ([string]::IsNullOrWhiteSpace($Revision)) { $Revision = 'HEAD' }
 
-    $sha = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('rev-parse', 'HEAD')
+    $sha = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('rev-parse', $Revision)
     if (-not $sha) { return $null }
     $branch = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('rev-parse', '--abbrev-ref', 'HEAD')
-    $subject = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%s')
-    $author = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%an')
-    $authoredAt = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%cI')
-    $files = @(Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'))
+    $subject = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%s', $Revision)
+    $author = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%an', $Revision)
+    $authoredAt = Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('log', '-1', '--format=%cI', $Revision)
+    $files = @(Invoke-GitQuiet -Git $git -RepoPath $Path -GitArgs @('diff-tree', '--root', '--no-commit-id', '--name-only', '-r', $Revision))
+
+    $changed = New-Object System.Collections.ArrayList
+    foreach ($file in $files) {
+        $name = [string]$file
+        if (-not [string]::IsNullOrWhiteSpace($name)) { [void]$changed.Add($name.Trim()) }
+    }
 
     return @{
-        branch       = [string]$branch
-        sha          = [string]$sha
-        author       = [string]$author
-        authoredAt   = [string]$authoredAt
-        subject      = [string]$subject
-        changedFiles = @($files)
+        branch       = ([string]$branch).Trim()
+        sha          = ([string]$sha).Trim()
+        author       = ([string]$author).Trim()
+        authoredAt   = ([string]$authoredAt).Trim()
+        subject      = ([string]$subject).Trim()
+        changedFiles = @($changed.ToArray())
     }
 }
 
-function New-Slug {
-    param([string]$Text)
-    if ([string]::IsNullOrWhiteSpace($Text)) { return 'failure' }
-    $slug = $Text.ToLower() -replace '[^a-z0-9]+', '-'
-    $slug = $slug.Trim('-')
-    if ($slug.Length -gt 60) { $slug = $slug.Substring(0, 60).Trim('-') }
-    return $slug
+function New-UniqueFailureId {
+    param([string]$Name, [string]$Suite, $Used)
+    $base = New-Slug -Text $(if ([string]::IsNullOrWhiteSpace($Suite)) { $Name } else { "$Suite-$Name" })
+    $candidate = $base
+    $n = 2
+    while ($Used.Contains($candidate)) {
+        $suffix = "-$n"
+        $trim = $base
+        $limit = 80 - $suffix.Length
+        if ($trim.Length -gt $limit) { $trim = $trim.Substring(0, $limit).Trim('-') }
+        $candidate = "$trim$suffix"
+        $n++
+    }
+    [void]$Used.Add($candidate)
+    return $candidate
 }
 
 function ConvertTo-HistoryEntry {
@@ -364,9 +438,11 @@ function ConvertTo-HistoryEntry {
     $mapped = ConvertTo-PlainMap $Entry
     if ($mapped -is [hashtable]) {
         $list = New-Object System.Collections.ArrayList
-        if ($mapped.ContainsKey('changedFiles') -and $null -ne $mapped['changedFiles']) {
-            foreach ($item in @($mapped['changedFiles'])) {
-                if ($null -ne $item -and [string]$item -ne '') {
+        $files = $null
+        if ($mapped.ContainsKey('changedFiles')) { $files = $mapped['changedFiles'] }
+        if ($null -ne $files) {
+            foreach ($item in @($files)) {
+                if ($null -ne $item -and -not [string]::IsNullOrWhiteSpace([string]$item)) {
                     [void]$list.Add([string]$item)
                 }
             }
@@ -376,75 +452,60 @@ function ConvertTo-HistoryEntry {
     return $mapped
 }
 
-function Get-TrustAssessment {
-    param(
-        $Failures,
-        $Correlation,
-        $History
-    )
+function Add-HistoryEntries {
+    param($Json, $Destination)
+    if ($null -eq $Json) { return }
 
-    $present = New-Object System.Collections.ArrayList
-    $missing = New-Object System.Collections.ArrayList
-    $score = 0
-
-    $hasTest = $Failures.Count -gt 0
-    $hasStack = $false
-    $hasLogs = $false
-    $hasShot = $false
-    $hasApi = $false
-
-    foreach ($failure in $Failures) {
-        if ($failure.failure.stackTrace) { $hasStack = $true }
-        if ($failure.failure.stdout -or $failure.failure.stderr) { $hasLogs = $true }
-        if ($failure.evidence.logs.Count -gt 0) { $hasLogs = $true }
-        if ($failure.evidence.screenshots.Count -gt 0) { $hasShot = $true }
-        if ($failure.evidence.apiResponses.Count -gt 0) { $hasApi = $true }
+    $items = @()
+    $notes = @(Get-JsonNoteNames -Object $Json)
+    if ($notes.Count -gt 0 -or $Json -is [System.Collections.IDictionary]) {
+        $items = @($Json)
     }
-
-    $checks = @(
-        @{ name = 'testResult'; present = $hasTest; points = 15 }
-        @{ name = 'stackTrace'; present = $hasStack; points = 20 }
-        @{ name = 'logs'; present = $hasLogs; points = 15 }
-        @{ name = 'screenshot'; present = $hasShot; points = 5 }
-        @{ name = 'apiResponse'; present = $hasApi; points = 10 }
-        @{ name = 'environment'; present = ($null -ne $Correlation.environment -and $Correlation.environment.Count -gt 0); points = 10 }
-        @{ name = 'configuration'; present = ($null -ne $Correlation.configuration -and $Correlation.configuration.Count -gt 0); points = 5 }
-        @{ name = 'build'; present = ($null -ne $Correlation.build -and $Correlation.build.Count -gt 0); points = 5 }
-        @{ name = 'commit'; present = ($null -ne $Correlation.commit -and $Correlation.commit.Count -gt 0); points = 15 }
-        @{ name = 'dependencies'; present = ($Correlation.dependencies.Count -gt 0); points = 5 }
-        @{ name = 'history'; present = ($History.Count -gt 0); points = 10 }
-    )
-
-    $earned = 0
-    $max = 0
-    foreach ($check in $checks) {
-        $max += $check.points
-        if ($check.present) {
-            $earned += $check.points
-            [void]$present.Add($check.name)
-        }
-        else {
-            [void]$missing.Add($check.name)
+    else {
+        foreach ($entry in @($Json)) {
+            if ($null -ne $entry) { $items += $entry }
         }
     }
 
-    $score = 0
-    if ($max -gt 0) {
-        $score = [int][math]::Round((100.0 * $earned) / $max)
+    foreach ($entry in $items) {
+        if ($null -eq $entry) { continue }
+        [void]$Destination.Add((ConvertTo-HistoryEntry $entry))
     }
+}
 
-    $band = 'low'
-    if ($score -ge 80) { $band = 'high' }
-    elseif ($score -ge 50) { $band = 'medium' }
-
-    return @{
-        evidenceScore            = $score
-        band                     = $band
-        presentEvidence          = $present
-        missingEvidence          = $missing
-        humanApprovalRequired    = $true
-        proceedToClassification  = ($score -ge 50)
+function Get-ApiMatchText {
+    param($Api)
+    $parts = New-Object System.Collections.Generic.List[string]
+    $request = Get-Field -Object $Api -Name 'request'
+    $url = [string](Get-Field -Object $request -Name 'url' -Default '')
+    if ($url) {
+        $parts.Add($url)
+        try {
+            $uri = [Uri]$url
+            if ($uri.AbsolutePath -and $uri.AbsolutePath -ne '/') { $parts.Add($uri.AbsolutePath) }
+        }
+        catch { }
     }
+    $headers = Get-Field -Object $Api -Name 'headers'
+    foreach ($headerName in @('x-request-id', 'x-correlation-id', 'request-id')) {
+        $header = [string](Get-Field -Object $headers -Name $headerName -Default '')
+        if ($header) { $parts.Add($header) }
+    }
+    return ($parts -join "`n")
+}
+
+function Test-TextContains {
+    param([string]$Haystack, [string]$Needle)
+    if ([string]::IsNullOrWhiteSpace($Haystack) -or [string]::IsNullOrWhiteSpace($Needle)) { return $false }
+    return $Haystack.IndexOf($Needle, [StringComparison]::OrdinalIgnoreCase) -ge 0
+}
+
+function Add-RunCounts {
+    param($Total, $Slice)
+    $Total.tests += [int]$Slice.tests
+    $Total.failures += [int]$Slice.failures
+    $Total.errors += [int]$Slice.errors
+    $Total.skipped += [int]$Slice.skipped
 }
 
 # --- Main ---
@@ -453,6 +514,7 @@ if (-not (Test-Path -LiteralPath $ArtifactPath)) {
     throw "Artifact path not found: $ArtifactPath"
 }
 
+$timestamp = ConvertTo-UtcTimestamp -Value $CollectedAt
 $resolvedArtifacts = (Resolve-Path -LiteralPath $ArtifactPath).Path
 $artifactRoot = $resolvedArtifacts
 if (-not (Test-Path -LiteralPath $resolvedArtifacts -PathType Container)) {
@@ -470,91 +532,108 @@ else {
 $sources = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $sharedLogs = New-Object System.Collections.ArrayList
+$sharedApis = New-Object System.Collections.ArrayList
+$warnings = New-Object System.Collections.ArrayList
 $correlation = @{
-    build          = @{}
-    commit         = @{}
-    environment    = @{}
-    configuration  = @{}
-    dependencies   = New-Object System.Collections.ArrayList
-    changedFiles   = New-Object System.Collections.ArrayList
+    build         = @{}
+    commit        = @{}
+    environment   = @{}
+    configuration = @{}
+    dependencies  = New-Object System.Collections.ArrayList
+    changedFiles  = New-Object System.Collections.ArrayList
 }
-$history = New-Object System.Collections.ArrayList
+$historyCandidates = New-Object System.Collections.ArrayList
+$historyConsulted = $false
+$run = @{ tests = 0; failures = 0; errors = 0; skipped = 0 }
 
 foreach ($file in $files) {
-    $rel = Get-RelativePathSafe -Base $artifactRoot -Full $file.FullName
-    $name = $file.Name.ToLower()
-    $ext = $file.Extension.ToLower()
+    $rel = Get-RelativeArtifactPath -Base $artifactRoot -Full $file.FullName
+    $name = $file.Name.ToLowerInvariant()
+    $ext = $file.Extension.ToLowerInvariant()
 
     if ($ext -eq '.xml') {
         try {
-            $parsed = @(ConvertFrom-JUnitFile -Path $file.FullName -DisplayPath $rel)
-            if ($parsed.Count -gt 0) {
-                [void]$sources.Add((New-Source -Kind 'junit' -Path $rel))
-                foreach ($item in $parsed) { [void]$failures.Add($item) }
-                continue
+            $doc = Read-XmlDocument -Path $file.FullName
+            $caseCount = @($doc.SelectNodes('//testcase')).Count
+            if ($caseCount -eq 0) { continue }
+            Add-RunCounts -Total $run -Slice (Get-JUnitRunSlice -Document $doc)
+            $parsed = ConvertFrom-JUnitFile -Path $file.FullName -DisplayPath $rel
+            [void]$sources.Add((New-Source -Kind 'junit' -Path $rel))
+            foreach ($item in @($parsed)) {
+                if ($null -ne $item) { [void]$failures.Add($item) }
             }
         }
-        catch { }
+        catch {
+            [void]$warnings.Add("Failed to parse XML ${rel}: $($_.Exception.Message)")
+        }
+        continue
     }
 
     if ($ext -eq '.json') {
         $json = $null
-        try { $json = Read-JsonFile -Path $file.FullName } catch { }
+        try { $json = Read-JsonFile -Path $file.FullName }
+        catch { [void]$warnings.Add("Failed to parse JSON ${rel}: $($_.Exception.Message)") }
 
-        if ($name -eq 'git-context.json' -and $json) {
-            $correlation.commit = ConvertTo-PlainMap $json
-            $changedFiles = Get-NoteProperty -Object $json -Name 'changedFiles'
-            if ($changedFiles) {
-                foreach ($changed in @($changedFiles)) { [void]$correlation.changedFiles.Add([string]$changed) }
+        if ($null -eq $json) { continue }
+
+        if ($name -eq 'git-context.json') {
+            $correlation.commit = Protect-SensitiveObject (ConvertTo-PlainMap $json)
+            $changedFiles = Get-Field -Object $json -Name 'changedFiles' -Default @()
+            foreach ($changed in @($changedFiles)) {
+                if (-not [string]::IsNullOrWhiteSpace([string]$changed)) {
+                    [void]$correlation.changedFiles.Add([string]$changed)
+                }
             }
             [void]$sources.Add((New-Source -Kind 'git' -Path $rel))
             continue
         }
-        if ($name -eq 'environment.json' -and $json) {
-            $correlation.environment = ConvertTo-PlainMap $json
+        if ($name -eq 'environment.json') {
+            $correlation.environment = Protect-SensitiveObject (ConvertTo-PlainMap $json)
             [void]$sources.Add((New-Source -Kind 'environment' -Path $rel))
             continue
         }
-        if ($name -in @('configuration.json', 'config.json') -and $json) {
-            $correlation.configuration = ConvertTo-PlainMap $json
+        if ($name -in @('configuration.json', 'config.json')) {
+            $correlation.configuration = Protect-SensitiveObject (ConvertTo-PlainMap $json)
             [void]$sources.Add((New-Source -Kind 'configuration' -Path $rel))
             continue
         }
-        if ($name -eq 'build.json' -and $json) {
-            $correlation.build = ConvertTo-PlainMap $json
+        if ($name -eq 'build.json') {
+            $correlation.build = Protect-SensitiveObject (ConvertTo-PlainMap $json)
             [void]$sources.Add((New-Source -Kind 'build' -Path $rel))
             continue
         }
-        if ($name -eq 'dependencies.json' -and $json) {
+        if ($name -eq 'dependencies.json') {
             $deps = ConvertTo-PlainMap $json
             $services = $null
             if ($deps -is [hashtable] -and $deps.ContainsKey('services')) { $services = $deps['services'] }
             if ($services) {
-                foreach ($svc in $services) { [void]$correlation.dependencies.Add($svc) }
+                foreach ($svc in @($services)) { [void]$correlation.dependencies.Add((Protect-SensitiveObject $svc)) }
             }
             elseif ($deps -is [System.Collections.IEnumerable] -and -not ($deps -is [hashtable])) {
-                foreach ($svc in $deps) { [void]$correlation.dependencies.Add($svc) }
+                foreach ($svc in @($deps)) { [void]$correlation.dependencies.Add((Protect-SensitiveObject $svc)) }
             }
             [void]$sources.Add((New-Source -Kind 'dependency' -Path $rel))
             continue
         }
-        if ($name -eq 'api-response.json' -and $json) {
-            [void]$sharedLogs.Add(@{ kind = 'api'; map = (ConvertTo-PlainMap $json) })
-            [void]$sources.Add((New-Source -Kind 'generic-json' -Path $rel))
+        if ($name -eq 'api-response.json') {
+            [void]$sharedApis.Add((Protect-SensitiveObject (ConvertTo-PlainMap $json)))
+            [void]$sources.Add((New-Source -Kind 'api-response' -Path $rel))
             continue
         }
-        if ($name -in @('similar-failures.json', 'history.json') -and $json) {
-            foreach ($entry in @($json)) { [void]$history.Add((ConvertTo-HistoryEntry $entry)) }
+        if ($name -in @('similar-failures.json', 'history.json')) {
+            Add-HistoryEntries -Json $json -Destination $historyCandidates
+            $historyConsulted = $true
             [void]$sources.Add((New-Source -Kind 'history' -Path $rel))
             continue
         }
-        if ($json -and (Test-PlaywrightReport -Object $json)) {
-            $parsed = @(ConvertFrom-PlaywrightFile -Path $file.FullName)
-            if ($parsed.Count -gt 0) {
-                [void]$sources.Add((New-Source -Kind 'playwright' -Path $rel))
-                foreach ($item in $parsed) { [void]$failures.Add($item) }
-                continue
+        if (Test-PlaywrightReport -Object $json) {
+            $parsedReport = ConvertFrom-PlaywrightFile -Path $file.FullName
+            Add-RunCounts -Total $run -Slice $parsedReport.run
+            [void]$sources.Add((New-Source -Kind 'playwright' -Path $rel))
+            foreach ($item in @($parsedReport.failures)) {
+                if ($null -ne $item) { [void]$failures.Add($item) }
             }
+            continue
         }
     }
 
@@ -563,23 +642,56 @@ foreach ($file in $files) {
             kind    = 'log'
             name    = $file.Name
             path    = $rel
-            excerpt = Get-LogExcerpt -Path $file.FullName
+            excerpt = (Get-LogExcerpt -Path $file.FullName)
         })
         [void]$sources.Add((New-Source -Kind 'log' -Path $rel))
     }
 }
 
 if ($GitPath) {
+    $buildSha = [string](Get-Field -Object $correlation.build -Name 'sourceVersion' -Default '')
+    if ([string]::IsNullOrWhiteSpace($buildSha)) {
+        $buildSha = [string](Get-Field -Object $correlation.build -Name 'sha' -Default '')
+    }
     $live = $null
-    try { $live = Get-LiveGitContext -Path $GitPath } catch { $live = $null }
+    $fallbackToHead = $false
+    try {
+        if (-not [string]::IsNullOrWhiteSpace($buildSha)) {
+            $live = Get-LiveGitContext -Path $GitPath -Revision $buildSha
+            if ($null -eq $live) { $fallbackToHead = $true }
+        }
+        if ($null -eq $live) {
+            $live = Get-LiveGitContext -Path $GitPath -Revision 'HEAD'
+        }
+    }
+    catch {
+        $live = $null
+        [void]$warnings.Add("Git correlation failed for ${GitPath}: $($_.Exception.Message)")
+    }
+
     if ($live) {
-        if ($correlation.commit.Count -eq 0) { $correlation.commit = $live }
-        foreach ($changed in @($live.changedFiles)) {
-            if ($correlation.changedFiles -notcontains $changed) {
-                [void]$correlation.changedFiles.Add([string]$changed)
+        if ((Get-MapCount $correlation.commit) -eq 0) { $correlation.commit = $live }
+        if ($correlation.changedFiles.Count -eq 0) {
+            foreach ($changed in @($live.changedFiles)) {
+                if (-not [string]::IsNullOrWhiteSpace([string]$changed)) {
+                    [void]$correlation.changedFiles.Add([string]$changed)
+                }
             }
         }
-        [void]$sources.Add((New-Source -Kind 'git' -Path $GitPath))
+        $git = Get-GitExecutable
+        $head = $null
+        if ($git) { $head = Invoke-GitQuiet -Git $git -RepoPath $GitPath -GitArgs @('rev-parse', 'HEAD') }
+        $headText = ([string]$head).Trim()
+        if ($fallbackToHead -and $buildSha) {
+            [void]$warnings.Add("Build sourceVersion $buildSha was not found in $GitPath. Correlated HEAD $headText instead.")
+        }
+        elseif ($buildSha -and $headText -and -not $headText.Equals([string]$live.sha, [StringComparison]::OrdinalIgnoreCase)) {
+            [void]$warnings.Add("Working tree HEAD $headText differs from build sourceVersion $($live.sha). Correlated the build revision.")
+        }
+        [void]$sources.Add((New-Source -Kind 'git' -Path ("git:" + $live.sha)))
+    }
+    elseif ($GitPath) {
+        [void]$warnings.Add("Git correlation produced no commit for $GitPath.")
     }
 }
 
@@ -588,38 +700,79 @@ if ($HistoryPath) {
         throw "History path not found: $HistoryPath"
     }
     $histJson = Read-JsonFile -Path $HistoryPath
-    foreach ($entry in @($histJson)) { [void]$history.Add((ConvertTo-HistoryEntry $entry)) }
-    [void]$sources.Add((New-Source -Kind 'history' -Path $HistoryPath))
-}
-elseif ($history.Count -eq 0) {
-    $defaultHistory = Join-Path $RepoRoot 'examples'
-    $defaultHistory = Join-Path $defaultHistory 'history'
-    $defaultHistory = Join-Path $defaultHistory 'similar-failures.json'
-    if (Test-Path -LiteralPath $defaultHistory) {
-        $histJson = Read-JsonFile -Path $defaultHistory
-        foreach ($entry in @($histJson)) { [void]$history.Add((ConvertTo-HistoryEntry $entry)) }
-        [void]$sources.Add((New-Source -Kind 'history' -Path (Get-RelativePathSafe -Base $RepoRoot -Full $defaultHistory)))
+    Add-HistoryEntries -Json $histJson -Destination $historyCandidates
+    $historyConsulted = $true
+    $historyDisplay = $HistoryPath
+    if (Test-Path -LiteralPath $HistoryPath) {
+        $historyDisplay = Get-RepoRelativePath -RepoRoot $RepoRoot -Full (Resolve-Path -LiteralPath $HistoryPath).Path
     }
+    [void]$sources.Add((New-Source -Kind 'history' -Path $historyDisplay))
 }
 
 if ($failures.Count -eq 0) {
-    throw "No failed tests found under $resolvedArtifacts. Provide JUnit XML or a Playwright JSON report."
+    $detail = "No failed tests found under $resolvedArtifacts. Provide JUnit XML or a Playwright JSON report."
+    if ($warnings.Count -gt 0) {
+        $detail = $detail + "`n" + ($warnings -join "`n")
+    }
+    throw $detail
 }
 
+$usedIds = New-Object System.Collections.Generic.List[string]
 foreach ($failure in $failures) {
-    $failure.id = New-Slug -Text $failure.test.name
-    foreach ($log in $sharedLogs) {
-        if ($log.kind -eq 'api') {
-            [void]$failure.evidence.apiResponses.Add($log.map)
-        }
-        else {
+    $suite = [string]$failure.test.classname
+    if ($failure.test.framework -eq 'playwright') {
+        $suite = [System.IO.Path]::GetFileNameWithoutExtension([string]$failure.test.file)
+    }
+    $failure.id = New-UniqueFailureId -Name ([string]$failure.test.name) -Suite $suite -Used $usedIds
+}
+
+$unmatchedLogs = New-Object System.Collections.ArrayList
+$unmatchedApis = New-Object System.Collections.ArrayList
+$onlyFailure = $failures.Count -eq 1
+
+foreach ($log in $sharedLogs) {
+    $attached = $false
+    foreach ($failure in $failures) {
+        $mentioned = Test-TextContains -Haystack ([string]$log.excerpt) -Needle ([string]$failure.test.name)
+        if ($onlyFailure -or $mentioned) {
             [void]$failure.evidence.logs.Add(@{
                 name    = $log.name
                 path    = $log.path
                 excerpt = $log.excerpt
             })
+            $attached = $true
         }
     }
+    if (-not $attached) { [void]$unmatchedLogs.Add($log) }
+}
+
+foreach ($api in $sharedApis) {
+    $matchText = Get-ApiMatchText -Api $api
+    $attached = $false
+    foreach ($failure in $failures) {
+        $blob = Get-FailureBlob -Failure $failure
+        $matched = $onlyFailure
+        if (-not $matched) {
+            foreach ($needle in @($matchText -split "`n")) {
+                if (Test-TextContains -Haystack $blob -Needle $needle) { $matched = $true }
+            }
+        }
+        if ($matched) {
+            [void]$failure.evidence.apiResponses.Add($api)
+            $attached = $true
+        }
+    }
+    if (-not $attached) { [void]$unmatchedApis.Add($api) }
+}
+
+$history = New-Object System.Collections.ArrayList
+$seenHistory = @{}
+foreach ($entry in $historyCandidates) {
+    if (-not (Test-HistoryRelevant -Entry $entry -Failures $failures -ChangedFiles $correlation.changedFiles)) { continue }
+    $entryId = [string](Get-Field -Object $entry -Name 'id' -Default '')
+    if ($entryId -and $seenHistory.ContainsKey($entryId)) { continue }
+    if ($entryId) { $seenHistory[$entryId] = $true }
+    [void]$history.Add($entry)
 }
 
 $bundleId = $FailureId
@@ -627,20 +780,33 @@ if ([string]::IsNullOrWhiteSpace($bundleId)) {
     $bundleId = New-Slug -Text (Split-Path $artifactRoot -Leaf)
 }
 
-$trust = Get-TrustAssessment -Failures $failures -Correlation $correlation -History $history
+$trust = Get-TrustAssessment -Failures $failures -Correlation $correlation -History $history -HistoryConsulted $historyConsulted
 
 $bundle = @{
-    schemaVersion = '1.0'
-    id            = $bundleId
-    collectedAt   = [DateTime]::UtcNow.ToString('o')
-    sources       = $sources
-    correlation   = $correlation
-    history       = $history
-    failures      = $failures
-    trust         = $trust
+    schemaVersion    = '1.1'
+    id               = $bundleId
+    collectedAt      = $timestamp
+    sources          = $sources
+    correlation      = $correlation
+    historyConsulted = [bool]$historyConsulted
+    history          = $history
+    run              = $run
+    failures         = $failures
+    sharedEvidence   = @{
+        logs         = $unmatchedLogs
+        apiResponses = $unmatchedApis
+    }
+    warnings         = $warnings
+    trust            = $trust
 }
 
-$json = ConvertTo-PrettyJson -InputObject $bundle
+$validationErrors = @(Test-FailureEvidenceBundle -Bundle $bundle)
+if ($validationErrors.Count -gt 0) {
+    throw ("Evidence bundle failed validation:`n" + ($validationErrors -join "`n"))
+}
+
+$json = ConvertTo-PlainJson -InputObject $bundle
+if (-not $json.EndsWith("`n")) { $json += "`n" }
 
 if ($OutputPath) {
     $targetPath = $OutputPath
@@ -672,6 +838,7 @@ if (-not [IO.Path]::IsPathRooted($fullTarget)) {
 
 Write-Host "Saved evidence bundle to $fullTarget"
 Write-Host "Failures: $($failures.Count)  Evidence score: $($trust.evidenceScore) ($($trust.band))"
+foreach ($warning in $warnings) { Write-Warning $warning }
 if (-not $trust.proceedToClassification) {
     Write-Host "Evidence is incomplete. Collect missing sources before classification: $($trust.missingEvidence -join ', ')"
 }

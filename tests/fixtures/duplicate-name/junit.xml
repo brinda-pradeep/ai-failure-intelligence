@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Demo" tests="2" failures="2" errors="0" time="0.2">
+  <testcase classname="A.Tests" name="works" time="0.1">
+    <failure type="Xunit.Sdk.XunitException" message="Expected A to pass.">
+Xunit.Sdk.XunitException: Expected A to pass.
+   at A.Tests.works() in A.cs:line 4
+    </failure>
+  </testcase>
+  <testcase classname="B.Tests" name="works" time="0.1">
+    <failure type="Xunit.Sdk.XunitException" message="Expected B to pass.">
+Xunit.Sdk.XunitException: Expected B to pass.
+   at B.Tests.works() in B.cs:line 4
+    </failure>
+  </testcase>
+</testsuite>

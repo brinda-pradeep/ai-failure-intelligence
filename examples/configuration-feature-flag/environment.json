@@ -1,0 +1,7 @@
+{
+  "ASPNETCORE_ENVIRONMENT": "Staging",
+  "CI": "true",
+  "BUILD_ID": "2026.09.04.310",
+  "BUILD_DEFINITION": "storefront-ci",
+  "STOREFRONT_URL": "https://storefront.staging.internal"
+}

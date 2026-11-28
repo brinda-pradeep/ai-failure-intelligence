@@ -1,0 +1,7 @@
+{
+  "CI": "true",
+  "BUILD_ID": "2026.09.04.411",
+  "BUILD_DEFINITION": "checkout-smoke",
+  "RUNNER_IMAGE": "mcr.microsoft.com/dotnet/aspnet:8.0.18",
+  "RUNNER_POOL": "linux-x64"
+}

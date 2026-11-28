@@ -1,10 +1,10 @@
 # Failure Intelligence Prompt Chain: environment-service-down
 
-Generated: 2026-09-05 20:57:26
-Evidence source: C:\GitHub_Repos\ai-failure-intelligence\failure-bundles\environment-service-down.json
+Generated from bundle collected at: 2026-09-04T02:11:16Z
+Evidence source: failure-bundles/environment-service-down.json
 Failures in this chain: 1
 
-Send each prompt below to your AI assistant **in order**, reviewing output before proceeding.
+Send each prompt below to your AI assistant in order, in the same conversation. The evidence bundle is included in Prompt 1.
 AI suggests. The engineer reviews. The engineer approves. Only then should a system act.
 
 ---
@@ -12,13 +12,17 @@ AI suggests. The engineer reviews. The engineer approves. Only then should a sys
 # Trust summary (reference)
 
 ```
-Evidence score: 83 / 100 (high)
-Proceed to classification: True
+Evidence score: 100 / 100 (high)
+Proceed to classification: true
 Human approval required: true
 Present: testResult, stackTrace, logs, environment, build, commit, dependencies, history
-Missing: screenshot, apiResponse, configuration
+Missing: (none)
+Not applicable: screenshot, apiResponse, configuration
+History consulted: true
+Similar prior failures: 1
 
 Bands: high >= 80, medium >= 50, low < 50.
+The score uses only applicable signals. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
 Low-scoring bundles should collect more evidence before classification.
 ```
 
@@ -31,7 +35,7 @@ Build: 2026.09.04.019  pipeline=payments-api-ci
 Commit: aa1199bbccddeeff0011223344556677889900aa
 Subject: Bump OpenTelemetry exporter version (no payment logic changes)
 Changed files: src/Payments.Api/Payments.Api.csproj, Directory.Packages.props
-Environment keys: ASPNETCORE_ENVIRONMENT, BUILD_DEFINITION, CI, CLUSTER, MAINTENANCE_WINDOW, PAYMENT_URL, BUILD_ID
+Environment keys: ASPNETCORE_ENVIRONMENT, BUILD_DEFINITION, BUILD_ID, CI, CLUSTER, MAINTENANCE_WINDOW, PAYMENT_URL
 Dependencies:
   - payment-svc status=NotReady ImagePullBackOff during shared-cluster maintenance window
   - payments-api status=Ready 
@@ -47,141 +51,110 @@ Do NOT classify the failure yet. Do NOT recommend a fix yet.
 
 ## Evidence bundle (source of truth)
 {
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
-        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
-        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
-        "type": "System.Net.Http.HttpRequestException"
-      },
-      "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "authorizes-payment",
-      "test": {
-        "framework": "junit",
-        "name": "authorizes_payment",
-        "status": "failed",
-        "suite": "Payments.Api.Tests.AuthorizationTests",
-        "durationMs": 30990,
-        "classname": "Payments.Api.Tests.AuthorizationTests",
-        "file": "junit.xml"
-      }
-    }
-  ],
-  "id": "environment-service-down",
+  "collectedAt": "2026-09-04T02:11:16Z",
   "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "aa1199bbccddeeff0011223344556677889900aa",
-      "author": "payments-api",
-      "changedFiles": [
-        "src/Payments.Api/Payments.Api.csproj",
-        "Directory.Packages.props"
-      ],
-      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)",
-      "authoredAt": "2026-09-01T11:00:00Z"
-    },
     "build": {
-      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa",
+      "id": "2026.09.04.019",
+      "pipeline": "payments-api-ci",
       "result": "failed",
       "sourceBranch": "main",
-      "id": "2026.09.04.019",
-      "pipeline": "payments-api-ci"
-    },
-    "configuration": "",
-    "environment": {
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_DEFINITION": "payments-api-ci",
-      "CI": "true",
-      "CLUSTER": "staging-eastus-shared",
-      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
-      "PAYMENT_URL": "http://payment-svc:8080",
-      "BUILD_ID": "2026.09.04.019"
+      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa"
     },
     "changedFiles": [
       "src/Payments.Api/Payments.Api.csproj",
       "Directory.Packages.props"
     ],
+    "commit": {
+      "author": "payments-api",
+      "authoredAt": "2026-09-01T11:00:00Z",
+      "branch": "main",
+      "changedFiles": [
+        "src/Payments.Api/Payments.Api.csproj",
+        "Directory.Packages.props"
+      ],
+      "sha": "aa1199bbccddeeff0011223344556677889900aa",
+      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)"
+    },
+    "configuration": "",
     "dependencies": [
       {
         "endpoint": "http://payment-svc:8080",
         "name": "payment-svc",
-        "status": "NotReady",
-        "reason": "ImagePullBackOff during shared-cluster maintenance window"
+        "reason": "ImagePullBackOff during shared-cluster maintenance window",
+        "status": "NotReady"
       },
       {
         "endpoint": "http://payments-api:80",
         "name": "payments-api",
         "status": "Ready"
       }
-    ]
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "apiResponse",
-      "configuration"
     ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "environment",
-      "build",
-      "commit",
-      "dependencies",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
+    "environment": {
+      "ASPNETCORE_ENVIRONMENT": "Staging",
+      "BUILD_DEFINITION": "payments-api-ci",
+      "BUILD_ID": "2026.09.04.019",
+      "CI": "true",
+      "CLUSTER": "staging-eastus-shared",
+      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
+      "PAYMENT_URL": "http://payment-svc:8080"
+    }
   },
-  "history": [
+  "failures": [
     {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
+      "evidence": {
+        "apiResponses": [],
+        "logs": [
+          {
+            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
+            "name": "execution.log",
+            "path": "execution.log"
+          }
+        ],
+        "screenshots": []
+      },
+      "failure": {
+        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
+        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
+        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
+        "stdout": "",
+        "type": "System.Net.Http.HttpRequestException"
+      },
+      "id": "payments-api-tests-authorizationtests-authorizes-payment",
+      "test": {
+        "classname": "Payments.Api.Tests.AuthorizationTests",
+        "durationMs": 30990,
+        "file": "junit.xml",
+        "framework": "junit",
+        "name": "authorizes_payment",
+        "status": "failed",
+        "suite": "Payments.Api.Tests.AuthorizationTests"
+      }
     }
   ],
-  "collectedAt": "2026-09-06T00:57:26.1984741Z",
+  "history": [
+    {
+      "category": "environment",
+      "changedFiles": [],
+      "date": "2026-06-18T22:41:00Z",
+      "id": "hist-2026-06-18-payment-timeout",
+      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
+      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
+      "testName": "authorizes_payment"
+    }
+  ],
+  "historyConsulted": true,
+  "id": "environment-service-down",
+  "run": {
+    "errors": 0,
+    "failures": 1,
+    "skipped": 0,
+    "tests": 2
+  },
+  "schemaVersion": "1.1",
+  "sharedEvidence": {
+    "apiResponses": [],
+    "logs": []
+  },
   "sources": [
     {
       "kind": "build",
@@ -212,31 +185,60 @@ Do NOT classify the failure yet. Do NOT recommend a fix yet.
       "path": "examples/history/similar-failures.json"
     }
   ],
-  "schemaVersion": "1.0"
+  "trust": {
+    "band": "high",
+    "evidenceScore": 100,
+    "humanApprovalRequired": true,
+    "missingEvidence": [],
+    "notApplicableEvidence": [
+      "screenshot",
+      "apiResponse",
+      "configuration"
+    ],
+    "presentEvidence": [
+      "testResult",
+      "stackTrace",
+      "logs",
+      "environment",
+      "build",
+      "commit",
+      "dependencies",
+      "history"
+    ],
+    "proceedToClassification": true,
+    "similarFailureCount": 1
+  },
+  "warnings": []
 }
 
 ## Trust summary (computed, not an AI opinion)
-Evidence score: 83 / 100 (high)
-Proceed to classification: True
+Evidence score: 100 / 100 (high)
+Proceed to classification: true
 Human approval required: true
 Present: testResult, stackTrace, logs, environment, build, commit, dependencies, history
-Missing: screenshot, apiResponse, configuration
+Missing: (none)
+Not applicable: screenshot, apiResponse, configuration
+History consulted: true
+Similar prior failures: 1
 
 Bands: high >= 80, medium >= 50, low < 50.
+The score uses only applicable signals. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
 Low-scoring bundles should collect more evidence before classification.
 
 ## Your task
-1. Restate the failing test(s): name, suite/file, framework, and the failure message.
+1. Restate the failing test(s): name, suite/file, framework, and the failure message. Include run.tests and run.failures so an isolated failure is visible.
 2. List evidence that is present and say what each item can actually prove.
 3. List missing evidence from the trust summary and explain how each gap could change a later diagnosis.
-4. Score your own confidence in proceeding (high / medium / low) and justify it from evidence quality, not from the computed score alone.
-5. Recommend either:
+4. List signals marked not applicable and accept them. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
+5. Score your own confidence in proceeding (high / medium / low) and justify it from evidence quality, not from the computed score alone.
+6. Recommend either:
    - proceed to classification, or
    - stop and collect specific missing artifacts (name the files/sources).
 
 Rules:
 - Cite fields that exist in the bundle. If a fact is not in the bundle, say it is unknown.
 - Do not invent stack frames, log lines, screenshots, or git history.
+- History rows are prior cases that matched this run. Do not treat an unrelated row as evidence. If historyConsulted is false, say that prior cases were not consulted.
 - Human approval is required before any later stage becomes an engineering action.
 
 Output a structured evidence audit only.
@@ -246,179 +248,24 @@ Output a structured evidence audit only.
 
 ```
 Based on the approved Stage 1 audit, classify the failure.
+The evidence bundle from Stage 1 in this conversation is the source of truth. Do not assume a bundle that was not supplied there.
 
 ## Stage 1 audit (approved)
 <paste Stage 1 assistant output here>
 
-## Evidence bundle (source of truth)
-{
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
-        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
-        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
-        "type": "System.Net.Http.HttpRequestException"
-      },
-      "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "authorizes-payment",
-      "test": {
-        "framework": "junit",
-        "name": "authorizes_payment",
-        "status": "failed",
-        "suite": "Payments.Api.Tests.AuthorizationTests",
-        "durationMs": 30990,
-        "classname": "Payments.Api.Tests.AuthorizationTests",
-        "file": "junit.xml"
-      }
-    }
-  ],
-  "id": "environment-service-down",
-  "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "aa1199bbccddeeff0011223344556677889900aa",
-      "author": "payments-api",
-      "changedFiles": [
-        "src/Payments.Api/Payments.Api.csproj",
-        "Directory.Packages.props"
-      ],
-      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)",
-      "authoredAt": "2026-09-01T11:00:00Z"
-    },
-    "build": {
-      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa",
-      "result": "failed",
-      "sourceBranch": "main",
-      "id": "2026.09.04.019",
-      "pipeline": "payments-api-ci"
-    },
-    "configuration": "",
-    "environment": {
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_DEFINITION": "payments-api-ci",
-      "CI": "true",
-      "CLUSTER": "staging-eastus-shared",
-      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
-      "PAYMENT_URL": "http://payment-svc:8080",
-      "BUILD_ID": "2026.09.04.019"
-    },
-    "changedFiles": [
-      "src/Payments.Api/Payments.Api.csproj",
-      "Directory.Packages.props"
-    ],
-    "dependencies": [
-      {
-        "endpoint": "http://payment-svc:8080",
-        "name": "payment-svc",
-        "status": "NotReady",
-        "reason": "ImagePullBackOff during shared-cluster maintenance window"
-      },
-      {
-        "endpoint": "http://payments-api:80",
-        "name": "payments-api",
-        "status": "Ready"
-      }
-    ]
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "apiResponse",
-      "configuration"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "environment",
-      "build",
-      "commit",
-      "dependencies",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
-  "history": [
-    {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
-    }
-  ],
-  "collectedAt": "2026-09-06T00:57:26.1984741Z",
-  "sources": [
-    {
-      "kind": "build",
-      "path": "build.json"
-    },
-    {
-      "kind": "dependency",
-      "path": "dependencies.json"
-    },
-    {
-      "kind": "environment",
-      "path": "environment.json"
-    },
-    {
-      "kind": "log",
-      "path": "execution.log"
-    },
-    {
-      "kind": "git",
-      "path": "git-context.json"
-    },
-    {
-      "kind": "junit",
-      "path": "junit.xml"
-    },
-    {
-      "kind": "history",
-      "path": "examples/history/similar-failures.json"
-    }
-  ],
-  "schemaVersion": "1.0"
-}
+## Trust summary (computed, not an AI opinion)
+Evidence score: 100 / 100 (high)
+Proceed to classification: true
+Human approval required: true
+Present: testResult, stackTrace, logs, environment, build, commit, dependencies, history
+Missing: (none)
+Not applicable: screenshot, apiResponse, configuration
+History consulted: true
+Similar prior failures: 1
+
+Bands: high >= 80, medium >= 50, low < 50.
+The score uses only applicable signals. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
+Low-scoring bundles should collect more evidence before classification.
 
 ## Allowed categories (choose one primary)
 - test: invalid assertion, incorrect test data, synchronization, outdated locator, incorrect test assumption
@@ -440,7 +287,9 @@ Rules:
 - A timeout is not automatically a product defect.
 - If the commit touched production code AND the stack is in that code, product becomes more likely.
 - If the commit did not touch the failing product path and a downstream host is NotReady, do not classify as product.
-- If a locator/selector is missing while the product log shows a successful page render, prefer test.
+- If a locator or selector is missing while the product log shows a successful page render, prefer test.
+- If the failing assertion is about a feature flag, appsettings value, or environment variable, prefer configuration.
+- If the test host never started because an image pull or runner failed, prefer infrastructure.
 - Do not invent evidence.
 
 Output a structured classification only. Do NOT write a full root-cause narrative yet.
@@ -450,179 +299,10 @@ Output a structured classification only. Do NOT write a full root-cause narrativ
 
 ```
 Based on the approved Stage 2 classification, reason about the failure.
+The evidence bundle from Stage 1 in this conversation is the source of truth.
 
 ## Stage 2 classification (approved)
 <paste Stage 2 assistant output here>
-
-## Evidence bundle (source of truth)
-{
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
-        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
-        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
-        "type": "System.Net.Http.HttpRequestException"
-      },
-      "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "authorizes-payment",
-      "test": {
-        "framework": "junit",
-        "name": "authorizes_payment",
-        "status": "failed",
-        "suite": "Payments.Api.Tests.AuthorizationTests",
-        "durationMs": 30990,
-        "classname": "Payments.Api.Tests.AuthorizationTests",
-        "file": "junit.xml"
-      }
-    }
-  ],
-  "id": "environment-service-down",
-  "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "aa1199bbccddeeff0011223344556677889900aa",
-      "author": "payments-api",
-      "changedFiles": [
-        "src/Payments.Api/Payments.Api.csproj",
-        "Directory.Packages.props"
-      ],
-      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)",
-      "authoredAt": "2026-09-01T11:00:00Z"
-    },
-    "build": {
-      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa",
-      "result": "failed",
-      "sourceBranch": "main",
-      "id": "2026.09.04.019",
-      "pipeline": "payments-api-ci"
-    },
-    "configuration": "",
-    "environment": {
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_DEFINITION": "payments-api-ci",
-      "CI": "true",
-      "CLUSTER": "staging-eastus-shared",
-      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
-      "PAYMENT_URL": "http://payment-svc:8080",
-      "BUILD_ID": "2026.09.04.019"
-    },
-    "changedFiles": [
-      "src/Payments.Api/Payments.Api.csproj",
-      "Directory.Packages.props"
-    ],
-    "dependencies": [
-      {
-        "endpoint": "http://payment-svc:8080",
-        "name": "payment-svc",
-        "status": "NotReady",
-        "reason": "ImagePullBackOff during shared-cluster maintenance window"
-      },
-      {
-        "endpoint": "http://payments-api:80",
-        "name": "payments-api",
-        "status": "Ready"
-      }
-    ]
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "apiResponse",
-      "configuration"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "environment",
-      "build",
-      "commit",
-      "dependencies",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
-  "history": [
-    {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
-    }
-  ],
-  "collectedAt": "2026-09-06T00:57:26.1984741Z",
-  "sources": [
-    {
-      "kind": "build",
-      "path": "build.json"
-    },
-    {
-      "kind": "dependency",
-      "path": "dependencies.json"
-    },
-    {
-      "kind": "environment",
-      "path": "environment.json"
-    },
-    {
-      "kind": "log",
-      "path": "execution.log"
-    },
-    {
-      "kind": "git",
-      "path": "git-context.json"
-    },
-    {
-      "kind": "junit",
-      "path": "junit.xml"
-    },
-    {
-      "kind": "history",
-      "path": "examples/history/similar-failures.json"
-    }
-  ],
-  "schemaVersion": "1.0"
-}
 
 ## Correlation summary
 Test -> Build -> Commit -> Environment -> Dependency -> Failure
@@ -631,7 +311,7 @@ Build: 2026.09.04.019  pipeline=payments-api-ci
 Commit: aa1199bbccddeeff0011223344556677889900aa
 Subject: Bump OpenTelemetry exporter version (no payment logic changes)
 Changed files: src/Payments.Api/Payments.Api.csproj, Directory.Packages.props
-Environment keys: ASPNETCORE_ENVIRONMENT, BUILD_DEFINITION, CI, CLUSTER, MAINTENANCE_WINDOW, PAYMENT_URL, BUILD_ID
+Environment keys: ASPNETCORE_ENVIRONMENT, BUILD_DEFINITION, BUILD_ID, CI, CLUSTER, MAINTENANCE_WINDOW, PAYMENT_URL
 Dependencies:
   - payment-svc status=NotReady ImagePullBackOff during shared-cluster maintenance window
   - payments-api status=Ready 
@@ -641,15 +321,15 @@ Answer each question using cited evidence. If unknown, say unknown.
 1. What changed? (commit subject, changed files, config, dependency versions)
 2. What failed? (test, API, selector, connection, assertion)
 3. Where did it fail? (file, line, service, host)
-4. Has this happened before? (compare with history entries; note similarities and differences)
+4. Has this happened before? Use only history entries in the bundle. If historyConsulted is false, say history was not consulted. If similarFailureCount is 0, say no matching prior failure was found.
 5. Which evidence supports the leading hypothesis?
 6. Which dependencies are involved?
 7. What is the leading hypothesis in one paragraph?
 8. What is the strongest alternative hypothesis?
 
 Rules:
-- Every claim must point at a bundle field or quote a log/stack excerpt that is present.
-- Distinguish correlation (file changed in the same commit) from causation.
+- Every claim must point at a bundle field or quote a log or stack excerpt that is present.
+- Distinguish correlation (a file changed in the same commit) from causation.
 - Do not recommend an owner or a patch yet.
 
 Output a structured reasoning memo only.
@@ -659,179 +339,24 @@ Output a structured reasoning memo only.
 
 ```
 Based on the approved Stage 3 reasoning, recommend an investigation path.
+The evidence bundle from Stage 1 in this conversation is the source of truth.
 
 ## Stage 3 reasoning (approved)
 <paste Stage 3 assistant output here>
 
-## Evidence bundle (source of truth)
-{
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
-        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
-        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
-        "type": "System.Net.Http.HttpRequestException"
-      },
-      "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "authorizes-payment",
-      "test": {
-        "framework": "junit",
-        "name": "authorizes_payment",
-        "status": "failed",
-        "suite": "Payments.Api.Tests.AuthorizationTests",
-        "durationMs": 30990,
-        "classname": "Payments.Api.Tests.AuthorizationTests",
-        "file": "junit.xml"
-      }
-    }
-  ],
-  "id": "environment-service-down",
-  "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "aa1199bbccddeeff0011223344556677889900aa",
-      "author": "payments-api",
-      "changedFiles": [
-        "src/Payments.Api/Payments.Api.csproj",
-        "Directory.Packages.props"
-      ],
-      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)",
-      "authoredAt": "2026-09-01T11:00:00Z"
-    },
-    "build": {
-      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa",
-      "result": "failed",
-      "sourceBranch": "main",
-      "id": "2026.09.04.019",
-      "pipeline": "payments-api-ci"
-    },
-    "configuration": "",
-    "environment": {
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_DEFINITION": "payments-api-ci",
-      "CI": "true",
-      "CLUSTER": "staging-eastus-shared",
-      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
-      "PAYMENT_URL": "http://payment-svc:8080",
-      "BUILD_ID": "2026.09.04.019"
-    },
-    "changedFiles": [
-      "src/Payments.Api/Payments.Api.csproj",
-      "Directory.Packages.props"
-    ],
-    "dependencies": [
-      {
-        "endpoint": "http://payment-svc:8080",
-        "name": "payment-svc",
-        "status": "NotReady",
-        "reason": "ImagePullBackOff during shared-cluster maintenance window"
-      },
-      {
-        "endpoint": "http://payments-api:80",
-        "name": "payments-api",
-        "status": "Ready"
-      }
-    ]
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "apiResponse",
-      "configuration"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "environment",
-      "build",
-      "commit",
-      "dependencies",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
-  "history": [
-    {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
-    }
-  ],
-  "collectedAt": "2026-09-06T00:57:26.1984741Z",
-  "sources": [
-    {
-      "kind": "build",
-      "path": "build.json"
-    },
-    {
-      "kind": "dependency",
-      "path": "dependencies.json"
-    },
-    {
-      "kind": "environment",
-      "path": "environment.json"
-    },
-    {
-      "kind": "log",
-      "path": "execution.log"
-    },
-    {
-      "kind": "git",
-      "path": "git-context.json"
-    },
-    {
-      "kind": "junit",
-      "path": "junit.xml"
-    },
-    {
-      "kind": "history",
-      "path": "examples/history/similar-failures.json"
-    }
-  ],
-  "schemaVersion": "1.0"
-}
+## Trust summary (computed, not an AI opinion)
+Evidence score: 100 / 100 (high)
+Proceed to classification: true
+Human approval required: true
+Present: testResult, stackTrace, logs, environment, build, commit, dependencies, history
+Missing: (none)
+Not applicable: screenshot, apiResponse, configuration
+History consulted: true
+Similar prior failures: 1
+
+Bands: high >= 80, medium >= 50, low < 50.
+The score uses only applicable signals. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
+Low-scoring bundles should collect more evidence before classification.
 
 ## Your task
 Produce:
@@ -839,7 +364,7 @@ Produce:
 2. Relevant logs and fields to re-check (quote them; do not invent new ones).
 3. Possible root cause (one sentence) labeled as hypothesis, not fact.
 4. Reproduction steps that another engineer could run.
-5. Suggested owner/team, with a reason grounded in the failing layer (test repo, product service, platform, vendor).
+5. Suggested owner or team, with a reason grounded in the failing layer (test repo, product service, platform, vendor).
 6. Recommended next action: one of fix-test, fix-product, fix-config, retry-environment, page-platform, collect-more-evidence.
 7. What the system must NOT do automatically (no deploys, no force-pushes, no silently mutating tests).
 
@@ -855,188 +380,23 @@ Output a structured recommendation only.
 
 ```
 Validate the diagnosis against the trust framework. Do NOT expand the investigation unless a trust gate fails.
+The evidence bundle from Stage 1 in this conversation is the source of truth.
 
 ## Stage 4 recommendation (approved for review)
 <paste Stage 4 assistant output here>
 
-## Evidence bundle (source of truth)
-{
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "A connection attempt failed because the connected party did not properly respond after a period of time. payment-svc:8080",
-        "stderr": "curl: (28) Connection timed out after 30000 ms to payment-svc:8080\nNo HTTP status received.",
-        "stackTrace": "System.Net.Http.HttpRequestException: A connection attempt failed because the connected party did not properly respond after a period of time (payment-svc:8080).\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n   at Payments.Api.Tests.AuthorizationTests.authorizes_payment() in /src/tests/Payments.Api.Tests/AuthorizationTests.cs:line 55\n---\nSystem.Net.Sockets.SocketException: Connection timed out\n   at System.Net.Sockets.Socket.Connect(EndPoint remoteEP)",
-        "type": "System.Net.Http.HttpRequestException"
-      },
-      "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T02:10:44.000Z INFO  payments-api started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T02:10:44.200Z INFO  PAYMENT_URL=http://payment-svc:8080\r\n2026-09-04T02:10:45.011Z INFO  HTTP POST /api/payments/authorize\r\n2026-09-04T02:10:45.040Z INFO  Forwarding to payment-svc:8080/authorize\r\n2026-09-04T02:11:15.040Z ERROR HttpRequestException connection timed out payment-svc:8080\r\n2026-09-04T02:11:15.050Z WARN  Cluster event: node payment-svc-2 NotReady (image pull backoff during platform window)\r\n2026-09-04T02:11:15.060Z INFO  No application exception in payments-api. Downstream TCP never established.",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "authorizes-payment",
-      "test": {
-        "framework": "junit",
-        "name": "authorizes_payment",
-        "status": "failed",
-        "suite": "Payments.Api.Tests.AuthorizationTests",
-        "durationMs": 30990,
-        "classname": "Payments.Api.Tests.AuthorizationTests",
-        "file": "junit.xml"
-      }
-    }
-  ],
-  "id": "environment-service-down",
-  "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "aa1199bbccddeeff0011223344556677889900aa",
-      "author": "payments-api",
-      "changedFiles": [
-        "src/Payments.Api/Payments.Api.csproj",
-        "Directory.Packages.props"
-      ],
-      "subject": "Bump OpenTelemetry exporter version (no payment logic changes)",
-      "authoredAt": "2026-09-01T11:00:00Z"
-    },
-    "build": {
-      "sourceVersion": "aa1199bbccddeeff0011223344556677889900aa",
-      "result": "failed",
-      "sourceBranch": "main",
-      "id": "2026.09.04.019",
-      "pipeline": "payments-api-ci"
-    },
-    "configuration": "",
-    "environment": {
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_DEFINITION": "payments-api-ci",
-      "CI": "true",
-      "CLUSTER": "staging-eastus-shared",
-      "MAINTENANCE_WINDOW": "2026-09-04T02:00:00Z/2026-09-04T04:00:00Z",
-      "PAYMENT_URL": "http://payment-svc:8080",
-      "BUILD_ID": "2026.09.04.019"
-    },
-    "changedFiles": [
-      "src/Payments.Api/Payments.Api.csproj",
-      "Directory.Packages.props"
-    ],
-    "dependencies": [
-      {
-        "endpoint": "http://payment-svc:8080",
-        "name": "payment-svc",
-        "status": "NotReady",
-        "reason": "ImagePullBackOff during shared-cluster maintenance window"
-      },
-      {
-        "endpoint": "http://payments-api:80",
-        "name": "payments-api",
-        "status": "Ready"
-      }
-    ]
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "apiResponse",
-      "configuration"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "environment",
-      "build",
-      "commit",
-      "dependencies",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
-  "history": [
-    {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
-    }
-  ],
-  "collectedAt": "2026-09-06T00:57:26.1984741Z",
-  "sources": [
-    {
-      "kind": "build",
-      "path": "build.json"
-    },
-    {
-      "kind": "dependency",
-      "path": "dependencies.json"
-    },
-    {
-      "kind": "environment",
-      "path": "environment.json"
-    },
-    {
-      "kind": "log",
-      "path": "execution.log"
-    },
-    {
-      "kind": "git",
-      "path": "git-context.json"
-    },
-    {
-      "kind": "junit",
-      "path": "junit.xml"
-    },
-    {
-      "kind": "history",
-      "path": "examples/history/similar-failures.json"
-    }
-  ],
-  "schemaVersion": "1.0"
-}
-
 ## Trust summary
-Evidence score: 83 / 100 (high)
-Proceed to classification: True
+Evidence score: 100 / 100 (high)
+Proceed to classification: true
 Human approval required: true
 Present: testResult, stackTrace, logs, environment, build, commit, dependencies, history
-Missing: screenshot, apiResponse, configuration
+Missing: (none)
+Not applicable: screenshot, apiResponse, configuration
+History consulted: true
+Similar prior failures: 1
 
 Bands: high >= 80, medium >= 50, low < 50.
+The score uses only applicable signals. A screenshot is not required for an API failure, and an API body is not required for a locator failure.
 Low-scoring bundles should collect more evidence before classification.
 
 ## Trust gates
@@ -1044,13 +404,17 @@ Low-scoring bundles should collect more evidence before classification.
 2. Explainability — can an engineer see why this recommendation was produced?
 3. Evidence traceability — does every important conclusion connect to a verifiable source in the bundle?
 4. Reproducibility — can another engineer recreate the reported condition?
-5. Human approval — is the action still in "AI suggests → engineer reviews → engineer approves → system acts"?
+5. Human approval — is the action still in "AI suggests, engineer reviews, engineer approves, system acts"?
 
 ## Your task
 1. Pass or fail each gate, with one sentence each.
 2. List any conclusion that is not traceable to the bundle (those must be dropped or marked unknown).
-3. Final verdict: approve-for-engineer-review, request-more-evidence, or reject-as-unsupported.
-4. One-paragraph summary an engineer can paste into a work item, including the primary category and the recommended next action.
+3. Choose a verdict: approve-for-engineer-review, request-more-evidence, or reject-as-unsupported.
+4. End with one JSON object and no markdown fence, using this shape:
+{"verdict":"approve-for-engineer-review","primaryCategory":"product","testName":"","failureId":"","summary":"","nextAction":"fix-product","changedFiles":[]}
+primaryCategory is one of test, product, configuration, environment, infrastructure, dependency.
+nextAction is one of fix-test, fix-product, fix-config, retry-environment, page-platform, collect-more-evidence.
+summary is one paragraph an engineer can paste into a work item.
 5. Explicit reminder: do not execute the next action until an engineer approves it.
 
 Do NOT commit changes. Do NOT open production tickets automatically. Present results for human review.

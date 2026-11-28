@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Demo" tests="1" failures="1" errors="0" time="0.01">
+  <testcase classname="Demo.Tests" name="adds_numbers" time="0.01">
+    <failure type="Xunit.Sdk.XunitException" message="Expected 2 but found 1.">
+Xunit.Sdk.XunitException: Expected 2 but found 1.
+   at Demo.Tests.adds_numbers() in Demo.cs:line 10
+    </failure>
+  </testcase>
+</testsuite>

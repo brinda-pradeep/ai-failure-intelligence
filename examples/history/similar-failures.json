@@ -25,5 +25,23 @@
     "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
     "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
     "changedFiles": []
+  },
+  {
+    "id": "hist-2026-05-02-express-flag",
+    "date": "2026-05-02T11:15:00Z",
+    "testName": "renders_express_checkout",
+    "category": "configuration",
+    "summary": "Express checkout was hidden because EXPRESS_CHECKOUT was false in Staging appsettings during a flag rollout.",
+    "resolution": "Restored EXPRESS_CHECKOUT=true for Staging. No product code change.",
+    "changedFiles": ["src/storefront/appsettings.Staging.json"]
+  },
+  {
+    "id": "hist-2026-04-19-runner-image",
+    "date": "2026-04-19T08:02:00Z",
+    "testName": "starts_checkout_api",
+    "category": "infrastructure",
+    "summary": "Smoke job failed before the test host started because the runner could not pull the aspnet image.",
+    "resolution": "Platform republished the image tag. Same commit passed on the next runner.",
+    "changedFiles": [".github/workflows/smoke.yml"]
   }
 ]

@@ -2,65 +2,154 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/brinda-pradeep/ai-failure-intelligence/schema/failure-evidence.schema.json",
   "title": "FailureEvidenceBundle",
-  "description": "Framework-neutral diagnostic context produced by Get-FailureEvidence.ps1. One bundle may contain several failed tests from the same CI run.",
+  "description": "Framework-neutral diagnostic context produced by Get-FailureEvidence.ps1. One bundle may contain several failed tests from the same CI run. schemaVersion 1.1 scores only applicable evidence and records whether history was consulted.",
   "type": "object",
-  "required": ["schemaVersion", "id", "collectedAt", "failures", "trust"],
+  "required": ["schemaVersion", "id", "collectedAt", "sources", "correlation", "historyConsulted", "history", "run", "failures", "sharedEvidence", "warnings", "trust"],
   "properties": {
-    "schemaVersion": { "type": "string", "const": "1.0" },
-    "id": { "type": "string" },
-    "collectedAt": { "type": "string", "format": "date-time" },
+    "schemaVersion": { "type": "string", "const": "1.1" },
+    "id": { "type": "string", "minLength": 1 },
+    "collectedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
     "sources": {
       "type": "array",
       "items": {
         "type": "object",
+        "required": ["kind", "path"],
         "properties": {
-          "kind": { "type": "string", "enum": ["junit", "playwright", "log", "environment", "configuration", "build", "git", "history", "screenshot", "dependency", "generic-json"] },
+          "kind": {
+            "type": "string",
+            "enum": ["junit", "playwright", "log", "environment", "configuration", "build", "git", "history", "screenshot", "dependency", "api-response", "generic-json"]
+          },
           "path": { "type": "string" }
         }
       }
     },
     "correlation": {
       "type": "object",
-      "description": "Links Test → Build → Commit → Environment → Dependency → Failure.",
+      "description": "Links Test, Build, Commit, Environment, Dependency, and Failure.",
+      "required": ["build", "commit", "environment", "configuration", "dependencies", "changedFiles"],
       "properties": {
-        "build": { "type": "object" },
-        "commit": { "type": "object" },
+        "build": { "$ref": "#/$defs/build" },
+        "commit": { "$ref": "#/$defs/commit" },
         "environment": { "type": "object" },
         "configuration": { "type": "object" },
-        "dependencies": { "type": "array" },
+        "dependencies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/dependency" }
+        },
         "changedFiles": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "historyConsulted": {
+      "type": "boolean",
+      "description": "True when -HistoryPath was passed or a history sidecar was in the artifact folder. Sample history is never loaded automatically."
+    },
     "history": {
       "type": "array",
-      "description": "Prior similar failures used for 'has this happened before?' reasoning."
+      "description": "Prior failures that match a current test name or changed file.",
+      "items": { "$ref": "#/$defs/historyEntry" }
     },
+    "run": { "$ref": "#/$defs/run" },
     "failures": {
       "type": "array",
+      "minItems": 1,
       "items": { "$ref": "#/$defs/failure" }
+    },
+    "sharedEvidence": {
+      "type": "object",
+      "description": "Logs and API captures that could not be attributed to a single failure.",
+      "required": ["logs", "apiResponses"],
+      "properties": {
+        "logs": { "type": "array" },
+        "apiResponses": { "type": "array" }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
     },
     "trust": { "$ref": "#/$defs/trust" }
   },
   "$defs": {
+    "build": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "pipeline": { "type": "string" },
+        "result": { "type": "string" },
+        "url": { "type": "string" },
+        "sourceBranch": { "type": "string" },
+        "sourceVersion": { "type": "string" }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "properties": {
+        "branch": { "type": "string" },
+        "sha": { "type": "string" },
+        "author": { "type": "string" },
+        "authoredAt": { "type": "string" },
+        "subject": { "type": "string" },
+        "changedFiles": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["name", "status"],
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "historyEntry": {
+      "type": "object",
+      "required": ["id", "testName", "category", "summary"],
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "testName": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["test", "product", "configuration", "environment", "infrastructure", "dependency"]
+        },
+        "summary": { "type": "string" },
+        "resolution": { "type": "string" },
+        "changedFiles": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["tests", "failures", "errors", "skipped"],
+      "properties": {
+        "tests": { "type": "integer", "minimum": 0 },
+        "failures": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      }
+    },
     "failure": {
       "type": "object",
-      "required": ["id", "test", "failure"],
+      "required": ["id", "test", "failure", "evidence"],
       "properties": {
         "id": { "type": "string" },
         "test": {
           "type": "object",
+          "required": ["name", "framework", "status"],
           "properties": {
             "name": { "type": "string" },
             "suite": { "type": "string" },
             "file": { "type": "string" },
             "classname": { "type": "string" },
             "framework": { "type": "string" },
-            "durationMs": { "type": ["number", "null"] },
-            "status": { "type": "string" }
+            "durationMs": { "type": ["integer", "null"] },
+            "status": { "type": "string" },
+            "attempt": { "type": "integer", "minimum": 1 }
           }
         },
         "failure": {
           "type": "object",
+          "required": ["message"],
           "properties": {
             "message": { "type": "string" },
             "type": { "type": "string" },
@@ -81,12 +170,15 @@
     },
     "trust": {
       "type": "object",
-      "description": "Evidence completeness score. AI recommendations never skip human approval.",
+      "description": "Evidence completeness over signals that apply to this failure. Human approval is always required.",
+      "required": ["evidenceScore", "band", "presentEvidence", "missingEvidence", "notApplicableEvidence", "similarFailureCount", "humanApprovalRequired", "proceedToClassification"],
       "properties": {
         "evidenceScore": { "type": "integer", "minimum": 0, "maximum": 100 },
         "band": { "type": "string", "enum": ["low", "medium", "high"] },
         "presentEvidence": { "type": "array", "items": { "type": "string" } },
         "missingEvidence": { "type": "array", "items": { "type": "string" } },
+        "notApplicableEvidence": { "type": "array", "items": { "type": "string" } },
+        "similarFailureCount": { "type": "integer", "minimum": 0 },
         "humanApprovalRequired": { "type": "boolean", "const": true },
         "proceedToClassification": { "type": "boolean" }
       }

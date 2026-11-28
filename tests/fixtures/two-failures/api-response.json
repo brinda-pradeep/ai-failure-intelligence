@@ -1,0 +1,10 @@
+{
+  "status": 500,
+  "request": {
+    "method": "POST",
+    "url": "https://checkout-api.staging.internal/api/orders"
+  },
+  "headers": {
+    "x-request-id": "req-aaa"
+  }
+}

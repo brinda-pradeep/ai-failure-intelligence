@@ -1,0 +1,140 @@
+{
+  "collectedAt": "2026-09-04T19:12:09Z",
+  "correlation": {
+    "build": {
+      "id": "2026.09.04.411",
+      "pipeline": "checkout-smoke",
+      "result": "failed",
+      "sourceBranch": "main",
+      "sourceVersion": "dd4110aa11bb22cc33dd44ee55ff6677889900cd"
+    },
+    "changedFiles": [
+      ".github/workflows/smoke.yml"
+    ],
+    "commit": {
+      "author": "platform-ci",
+      "authoredAt": "2026-09-04T19:00:00Z",
+      "branch": "main",
+      "changedFiles": ".github/workflows/smoke.yml",
+      "sha": "dd4110aa11bb22cc33dd44ee55ff6677889900cd",
+      "subject": "Point the smoke workflow at the republished aspnet image tag"
+    },
+    "configuration": {},
+    "dependencies": [],
+    "environment": {
+      "BUILD_DEFINITION": "checkout-smoke",
+      "BUILD_ID": "2026.09.04.411",
+      "CI": "true",
+      "RUNNER_IMAGE": "mcr.microsoft.com/dotnet/aspnet:8.0.18",
+      "RUNNER_POOL": "linux-x64"
+    }
+  },
+  "failures": [
+    {
+      "evidence": {
+        "apiResponses": [],
+        "logs": [
+          {
+            "excerpt": "2026-09-04T19:12:01.000Z ERROR kubelet Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18\r\n2026-09-04T19:12:08.000Z ERROR runner scale-set linux-x64 ImagePullBackOff\r\n2026-09-04T19:12:09.000Z ERROR job checkout-smoke never started the test host",
+            "name": "execution.log",
+            "path": "execution.log"
+          }
+        ],
+        "screenshots": []
+      },
+      "failure": {
+        "message": "Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18 on runner scale-set linux-x64. The job never started the test host.",
+        "stackTrace": "System.InvalidOperationException: Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18 on runner scale-set linux-x64. The job never started the test host.\n   at Checkout.Smoke.Runner.Start() in /src/ci/Runner.cs:line 22",
+        "stderr": "",
+        "stdout": "",
+        "type": "System.InvalidOperationException"
+      },
+      "id": "checkout-smoke-boottests-starts-checkout-api",
+      "test": {
+        "classname": "Checkout.Smoke.BootTests",
+        "durationMs": 5000,
+        "file": "junit.xml",
+        "framework": "junit",
+        "name": "starts_checkout_api",
+        "status": "error",
+        "suite": "Checkout.Smoke.BootTests"
+      }
+    }
+  ],
+  "history": [
+    {
+      "category": "infrastructure",
+      "changedFiles": [
+        ".github/workflows/smoke.yml"
+      ],
+      "date": "2026-04-19T08:02:00Z",
+      "id": "hist-2026-04-19-runner-image",
+      "resolution": "Platform republished the image tag. Same commit passed on the next runner.",
+      "summary": "Smoke job failed before the test host started because the runner could not pull the aspnet image.",
+      "testName": "starts_checkout_api"
+    }
+  ],
+  "historyConsulted": true,
+  "id": "infrastructure-runner-offline",
+  "run": {
+    "errors": 1,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 1
+  },
+  "schemaVersion": "1.1",
+  "sharedEvidence": {
+    "apiResponses": [],
+    "logs": []
+  },
+  "sources": [
+    {
+      "kind": "build",
+      "path": "build.json"
+    },
+    {
+      "kind": "environment",
+      "path": "environment.json"
+    },
+    {
+      "kind": "log",
+      "path": "execution.log"
+    },
+    {
+      "kind": "git",
+      "path": "git-context.json"
+    },
+    {
+      "kind": "junit",
+      "path": "junit.xml"
+    },
+    {
+      "kind": "history",
+      "path": "examples/history/similar-failures.json"
+    }
+  ],
+  "trust": {
+    "band": "high",
+    "evidenceScore": 100,
+    "humanApprovalRequired": true,
+    "missingEvidence": [],
+    "notApplicableEvidence": [
+      "screenshot",
+      "apiResponse",
+      "configuration",
+      "dependencies"
+    ],
+    "presentEvidence": [
+      "testResult",
+      "stackTrace",
+      "logs",
+      "environment",
+      "build",
+      "commit",
+      "history"
+    ],
+    "proceedToClassification": true,
+    "similarFailureCount": 1
+  },
+  "warnings": []
+}

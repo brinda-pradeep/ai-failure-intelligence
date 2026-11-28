@@ -1,0 +1,10 @@
+{
+  "branch": "main",
+  "sha": "dd4110aa11bb22cc33dd44ee55ff6677889900cd",
+  "author": "platform-ci",
+  "authoredAt": "2026-09-04T19:00:00Z",
+  "subject": "Point the smoke workflow at the republished aspnet image tag",
+  "changedFiles": [
+    ".github/workflows/smoke.yml"
+  ]
+}

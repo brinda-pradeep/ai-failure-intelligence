@@ -1,0 +1,6 @@
+{
+  "source": "appsettings.Staging.json",
+  "featureFlags": {
+    "EXPRESS_CHECKOUT": false
+  }
+}

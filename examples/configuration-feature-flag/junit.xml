@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Storefront.Tests" tests="2" failures="1" errors="0" time="2.4" timestamp="2026-09-04T18:05:00">
+  <testcase classname="Storefront.Tests.CheckoutFlagTests" name="renders_standard_checkout" time="0.4" />
+  <testcase classname="Storefront.Tests.CheckoutFlagTests" name="renders_express_checkout" time="2.0">
+    <failure type="Xunit.Sdk.XunitException" message="Feature flag EXPRESS_CHECKOUT is false in appsettings.Staging.json. Expected the express checkout button to render.">
+Xunit.Sdk.XunitException: Feature flag EXPRESS_CHECKOUT is false in appsettings.Staging.json. Expected the express checkout button to render.
+   at Storefront.Tests.CheckoutFlagTests.renders_express_checkout() in /src/tests/Storefront.Tests/CheckoutFlagTests.cs:line 37
+    </failure>
+    <system-out>
+[18:05:02] GET https://storefront.staging.internal/checkout
+[18:05:02] feature EXPRESS_CHECKOUT=false source=appsettings.Staging.json
+    </system-out>
+  </testcase>
+</testsuite>

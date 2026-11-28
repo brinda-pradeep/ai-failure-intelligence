@@ -1,0 +1,10 @@
+{
+  "branch": "main",
+  "sha": "cc3100aa11bb22cc33dd44ee55ff6677889900ab",
+  "author": "storefront-config",
+  "authoredAt": "2026-09-04T17:40:00Z",
+  "subject": "Disable express checkout in Staging while the payments flag rolls out",
+  "changedFiles": [
+    "src/storefront/appsettings.Staging.json"
+  ]
+}

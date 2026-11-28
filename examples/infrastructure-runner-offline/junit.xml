@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Checkout.Smoke" tests="1" failures="0" errors="1" time="5.0" timestamp="2026-09-04T19:12:01">
+  <testcase classname="Checkout.Smoke.BootTests" name="starts_checkout_api" time="5.0">
+    <error type="System.InvalidOperationException" message="Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18 on runner scale-set linux-x64. The job never started the test host.">
+System.InvalidOperationException: Failed to pull image mcr.microsoft.com/dotnet/aspnet:8.0.18 on runner scale-set linux-x64. The job never started the test host.
+   at Checkout.Smoke.Runner.Start() in /src/ci/Runner.cs:line 22
+    </error>
+  </testcase>
+</testsuite>

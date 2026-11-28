@@ -1,0 +1,149 @@
+{
+  "collectedAt": "2026-09-04T18:05:03Z",
+  "correlation": {
+    "build": {
+      "id": "2026.09.04.310",
+      "pipeline": "storefront-ci",
+      "result": "failed",
+      "sourceBranch": "main",
+      "sourceVersion": "cc3100aa11bb22cc33dd44ee55ff6677889900ab"
+    },
+    "changedFiles": [
+      "src/storefront/appsettings.Staging.json"
+    ],
+    "commit": {
+      "author": "storefront-config",
+      "authoredAt": "2026-09-04T17:40:00Z",
+      "branch": "main",
+      "changedFiles": "src/storefront/appsettings.Staging.json",
+      "sha": "cc3100aa11bb22cc33dd44ee55ff6677889900ab",
+      "subject": "Disable express checkout in Staging while the payments flag rolls out"
+    },
+    "configuration": {
+      "featureFlags": {
+        "EXPRESS_CHECKOUT": false
+      },
+      "source": "appsettings.Staging.json"
+    },
+    "dependencies": [],
+    "environment": {
+      "ASPNETCORE_ENVIRONMENT": "Staging",
+      "BUILD_DEFINITION": "storefront-ci",
+      "BUILD_ID": "2026.09.04.310",
+      "CI": "true",
+      "STOREFRONT_URL": "https://storefront.staging.internal"
+    }
+  },
+  "failures": [
+    {
+      "evidence": {
+        "apiResponses": [],
+        "logs": [
+          {
+            "excerpt": "2026-09-04T18:05:01.100Z INFO  storefront started. ASPNETCORE_ENVIRONMENT=Staging\r\n2026-09-04T18:05:01.400Z INFO  Loaded appsettings.Staging.json\r\n2026-09-04T18:05:02.010Z INFO  Feature flag EXPRESS_CHECKOUT=false\r\n2026-09-04T18:05:02.200Z ERROR CheckoutFlagTests expected the express checkout button and did not find it",
+            "name": "execution.log",
+            "path": "execution.log"
+          }
+        ],
+        "screenshots": []
+      },
+      "failure": {
+        "message": "Feature flag EXPRESS_CHECKOUT is false in appsettings.Staging.json. Expected the express checkout button to render.",
+        "stackTrace": "Xunit.Sdk.XunitException: Feature flag EXPRESS_CHECKOUT is false in appsettings.Staging.json. Expected the express checkout button to render.\n   at Storefront.Tests.CheckoutFlagTests.renders_express_checkout() in /src/tests/Storefront.Tests/CheckoutFlagTests.cs:line 37",
+        "stderr": "",
+        "stdout": "[18:05:02] GET https://storefront.staging.internal/checkout\n[18:05:02] feature EXPRESS_CHECKOUT=false source=appsettings.Staging.json",
+        "type": "Xunit.Sdk.XunitException"
+      },
+      "id": "storefront-tests-checkoutflagtests-renders-express-checkout",
+      "test": {
+        "classname": "Storefront.Tests.CheckoutFlagTests",
+        "durationMs": 2000,
+        "file": "junit.xml",
+        "framework": "junit",
+        "name": "renders_express_checkout",
+        "status": "failed",
+        "suite": "Storefront.Tests.CheckoutFlagTests"
+      }
+    }
+  ],
+  "history": [
+    {
+      "category": "configuration",
+      "changedFiles": [
+        "src/storefront/appsettings.Staging.json"
+      ],
+      "date": "2026-05-02T11:15:00Z",
+      "id": "hist-2026-05-02-express-flag",
+      "resolution": "Restored EXPRESS_CHECKOUT=true for Staging. No product code change.",
+      "summary": "Express checkout was hidden because EXPRESS_CHECKOUT was false in Staging appsettings during a flag rollout.",
+      "testName": "renders_express_checkout"
+    }
+  ],
+  "historyConsulted": true,
+  "id": "configuration-feature-flag",
+  "run": {
+    "errors": 0,
+    "failures": 1,
+    "skipped": 0,
+    "tests": 2
+  },
+  "schemaVersion": "1.1",
+  "sharedEvidence": {
+    "apiResponses": [],
+    "logs": []
+  },
+  "sources": [
+    {
+      "kind": "build",
+      "path": "build.json"
+    },
+    {
+      "kind": "configuration",
+      "path": "configuration.json"
+    },
+    {
+      "kind": "environment",
+      "path": "environment.json"
+    },
+    {
+      "kind": "log",
+      "path": "execution.log"
+    },
+    {
+      "kind": "git",
+      "path": "git-context.json"
+    },
+    {
+      "kind": "junit",
+      "path": "junit.xml"
+    },
+    {
+      "kind": "history",
+      "path": "examples/history/similar-failures.json"
+    }
+  ],
+  "trust": {
+    "band": "high",
+    "evidenceScore": 100,
+    "humanApprovalRequired": true,
+    "missingEvidence": [],
+    "notApplicableEvidence": [
+      "screenshot",
+      "apiResponse",
+      "dependencies"
+    ],
+    "presentEvidence": [
+      "testResult",
+      "stackTrace",
+      "logs",
+      "environment",
+      "configuration",
+      "build",
+      "commit",
+      "history"
+    ],
+    "proceedToClassification": true,
+    "similarFailureCount": 1
+  },
+  "warnings": []
+}

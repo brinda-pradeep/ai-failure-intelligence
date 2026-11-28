@@ -1,0 +1,4 @@
+2026-09-04T18:05:01.100Z INFO  storefront started. ASPNETCORE_ENVIRONMENT=Staging
+2026-09-04T18:05:01.400Z INFO  Loaded appsettings.Staging.json
+2026-09-04T18:05:02.010Z INFO  Feature flag EXPRESS_CHECKOUT=false
+2026-09-04T18:05:02.200Z ERROR CheckoutFlagTests expected the express checkout button and did not find it

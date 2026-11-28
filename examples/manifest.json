@@ -1,0 +1,27 @@
+[
+  {
+    "name": "product-api-500",
+    "collectedAt": "2026-09-04T15:12:16Z",
+    "historyId": "hist-2026-08-12-orders-500"
+  },
+  {
+    "name": "test-stale-locator",
+    "collectedAt": "2026-09-04T16:04:44Z",
+    "historyId": "hist-2026-07-03-checkout-locator"
+  },
+  {
+    "name": "environment-service-down",
+    "collectedAt": "2026-09-04T02:11:16Z",
+    "historyId": "hist-2026-06-18-payment-timeout"
+  },
+  {
+    "name": "configuration-feature-flag",
+    "collectedAt": "2026-09-04T18:05:03Z",
+    "historyId": "hist-2026-05-02-express-flag"
+  },
+  {
+    "name": "infrastructure-runner-offline",
+    "collectedAt": "2026-09-04T19:12:09Z",
+    "historyId": "hist-2026-04-19-runner-image"
+  }
+]

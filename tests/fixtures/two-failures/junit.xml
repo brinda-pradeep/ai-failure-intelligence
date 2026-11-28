@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Orders.Api.Tests" tests="2" failures="2" errors="0" time="1.2">
+  <testcase classname="Orders.Api.Tests.CheckoutTests" name="creates_order_returns_created" time="1.0">
+    <failure type="System.Net.Http.HttpRequestException" message="Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.">
+System.Net.Http.HttpRequestException: Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.
+   at Orders.Api.Tests.CheckoutTests.creates_order_returns_created() in CheckoutTests.cs:line 40
+    </failure>
+    <system-out>x-request-id: req-aaa</system-out>
+  </testcase>
+  <testcase classname="Orders.Api.Tests.CheckoutTests" name="lists_orders_returns_200" time="0.2">
+    <failure type="Xunit.Sdk.XunitException" message="Expected 1 but found 2.">
+Xunit.Sdk.XunitException: Expected 1 but found 2.
+   at Orders.Api.Tests.CheckoutTests.lists_orders_returns_200() in CheckoutTests.cs:line 18
+    </failure>
+  </testcase>
+</testsuite>

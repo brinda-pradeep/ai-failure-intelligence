@@ -1,133 +1,105 @@
 {
-  "failures": [
-    {
-      "failure": {
-        "stdout": "",
-        "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#submit-btn')\n    - locator resolved to hidden <button id=\"place-order\" data-testid=\"place-order\">Place order</button>\n    - attempting click action\n    - waiting for element to be visible, enabled and stable",
-        "stderr": "",
-        "stackTrace": "TimeoutError: locator.click: Timeout 30000ms exceeded.\n    at CheckoutPage.submit (/src/e2e/pages/checkout.page.ts:41:22)\n    at /src/e2e/checkout.spec.ts:28:5",
-        "type": "PlaywrightError"
-      },
-      "evidence": {
-        "screenshots": [
-          {
-            "name": "screenshot",
-            "path": "test-results/checkout-submits-checkout-order/test-failed-1.png"
-          }
-        ],
-        "logs": [
-          {
-            "name": "error-context",
-            "excerpt": "Page has a visible button [data-testid=place-order] with label Place order. Selector #submit-btn matches no visible node."
-          },
-          {
-            "excerpt": "2026-09-04T16:04:11.002Z INFO  storefront.web started. NODE_ENV=staging\r\n2026-09-04T16:04:12.110Z INFO  GET /checkout 200\r\n2026-09-04T16:04:13.004Z INFO  GET /api/cart 200 items=2\r\n2026-09-04T16:04:14.221Z INFO  Rendered checkout CTA data-testid=place-order (legacy id submit-btn removed in storefront 6.4.0)\r\n2026-09-04T16:04:41.330Z WARN  No POST /api/orders observed during test window\r\n2026-09-04T16:04:44.000Z INFO  Test runner aborted after 30s timeout",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
-        "apiResponses": []
-      },
-      "id": "submits-checkout-order",
-      "test": {
-        "framework": "playwright",
-        "name": "submits_checkout_order",
-        "status": "timedOut",
-        "suite": "checkout",
-        "durationMs": 30112,
-        "classname": "chromium",
-        "file": "e2e/checkout.spec.ts"
-      }
-    }
-  ],
-  "id": "test-stale-locator",
+  "collectedAt": "2026-09-04T16:04:44Z",
   "correlation": {
-    "commit": {
-      "branch": "main",
-      "sha": "e21aa90c77b14d2f9c8e0012ab33445566778899",
-      "author": "storefront-ui",
-      "changedFiles": [
-        "apps/storefront/src/checkout/CheckoutCta.tsx",
-        "apps/storefront/src/checkout/checkout.css"
-      ],
-      "subject": "Rename checkout primary CTA to Place order and use data-testid",
-      "authoredAt": "2026-09-03T18:20:00Z"
-    },
     "build": {
-      "sourceVersion": "e21aa90c77b14d2f9c8e0012ab33445566778899",
+      "id": "2026.09.04.204",
+      "pipeline": "storefront-e2e",
       "result": "failed",
       "sourceBranch": "main",
-      "id": "2026.09.04.204",
-      "pipeline": "storefront-e2e"
-    },
-    "configuration": {},
-    "environment": {
-      "BUILD_DEFINITION": "storefront-e2e",
-      "CI": "true",
-      "BUILD_ID": "2026.09.04.204",
-      "STOREFRONT_URL": "https://storefront.staging.internal"
+      "sourceVersion": "e21aa90c77b14d2f9c8e0012ab33445566778899"
     },
     "changedFiles": [
       "apps/storefront/src/checkout/CheckoutCta.tsx",
       "apps/storefront/src/checkout/checkout.css"
     ],
-    "dependencies": []
+    "commit": {
+      "author": "storefront-ui",
+      "authoredAt": "2026-09-03T18:20:00Z",
+      "branch": "main",
+      "changedFiles": [
+        "apps/storefront/src/checkout/CheckoutCta.tsx",
+        "apps/storefront/src/checkout/checkout.css"
+      ],
+      "sha": "e21aa90c77b14d2f9c8e0012ab33445566778899",
+      "subject": "Rename checkout primary CTA to Place order and use data-testid"
+    },
+    "configuration": {},
+    "dependencies": [],
+    "environment": {
+      "BUILD_DEFINITION": "storefront-e2e",
+      "BUILD_ID": "2026.09.04.204",
+      "CI": "true",
+      "STOREFRONT_URL": "https://storefront.staging.internal"
+    }
   },
-  "trust": {
-    "missingEvidence": [
-      "apiResponse",
-      "configuration",
-      "dependencies"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "screenshot",
-      "environment",
-      "build",
-      "commit",
-      "history"
-    ],
-    "evidenceScore": 83,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
+  "failures": [
+    {
+      "evidence": {
+        "apiResponses": [],
+        "logs": [
+          {
+            "excerpt": "Page has a visible button [data-testid=place-order] with label Place order. Selector #submit-btn matches no visible node.",
+            "name": "error-context"
+          },
+          {
+            "excerpt": "2026-09-04T16:04:11.002Z INFO  storefront.web started. NODE_ENV=staging\r\n2026-09-04T16:04:12.110Z INFO  GET /checkout 200\r\n2026-09-04T16:04:13.004Z INFO  GET /api/cart 200 items=2\r\n2026-09-04T16:04:14.221Z INFO  Rendered checkout CTA data-testid=place-order (legacy id submit-btn removed in storefront 6.4.0)\r\n2026-09-04T16:04:41.330Z WARN  No POST /api/orders observed during test window\r\n2026-09-04T16:04:44.000Z INFO  Test runner aborted after 30s timeout",
+            "name": "execution.log",
+            "path": "execution.log"
+          }
+        ],
+        "screenshots": [
+          {
+            "name": "screenshot",
+            "path": "test-results/checkout-submits-checkout-order/test-failed-1.png"
+          }
+        ]
+      },
+      "failure": {
+        "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#submit-btn')\n    - locator resolved to hidden <button id=\"place-order\" data-testid=\"place-order\">Place order</button>\n    - attempting click action\n    - waiting for element to be visible, enabled and stable",
+        "stackTrace": "TimeoutError: locator.click: Timeout 30000ms exceeded.\n    at CheckoutPage.submit (/src/e2e/pages/checkout.page.ts:41:22)\n    at /src/e2e/checkout.spec.ts:28:5",
+        "stderr": "",
+        "stdout": "",
+        "type": "PlaywrightError"
+      },
+      "id": "checkout-spec-submits-checkout-order",
+      "test": {
+        "attempt": 1,
+        "classname": "chromium",
+        "durationMs": 30112,
+        "file": "e2e/checkout.spec.ts",
+        "framework": "playwright",
+        "name": "submits_checkout_order",
+        "status": "timedOut",
+        "suite": "checkout"
+      }
+    }
+  ],
   "history": [
     {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
-      "category": "product",
-      "testName": "creates_order_returns_created",
-      "changedFiles": [
-        "src/Orders/OrderService.cs"
-      ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
       "category": "test",
-      "testName": "submits_checkout_order",
       "changedFiles": [
         "e2e/pages/checkout.page.ts"
       ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
+      "date": "2026-07-03T09:10:00Z",
+      "id": "hist-2026-07-03-checkout-locator",
+      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
+      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
+      "testName": "submits_checkout_order"
     }
   ],
-  "collectedAt": "2026-09-06T00:57:26.0182373Z",
+  "historyConsulted": true,
+  "id": "test-stale-locator",
+  "run": {
+    "errors": 0,
+    "failures": 1,
+    "skipped": 0,
+    "tests": 1
+  },
+  "schemaVersion": "1.1",
+  "sharedEvidence": {
+    "apiResponses": [],
+    "logs": []
+  },
   "sources": [
     {
       "kind": "build",
@@ -154,5 +126,28 @@
       "path": "examples/history/similar-failures.json"
     }
   ],
-  "schemaVersion": "1.0"
+  "trust": {
+    "band": "high",
+    "evidenceScore": 100,
+    "humanApprovalRequired": true,
+    "missingEvidence": [],
+    "notApplicableEvidence": [
+      "apiResponse",
+      "configuration",
+      "dependencies"
+    ],
+    "presentEvidence": [
+      "testResult",
+      "stackTrace",
+      "logs",
+      "screenshot",
+      "environment",
+      "build",
+      "commit",
+      "history"
+    ],
+    "proceedToClassification": true,
+    "similarFailureCount": 1
+  },
+  "warnings": []
 }

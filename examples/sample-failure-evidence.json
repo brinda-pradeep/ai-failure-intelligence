@@ -1,29 +1,56 @@
 {
+  "collectedAt": "2026-09-04T15:12:16Z",
+  "correlation": {
+    "build": {
+      "id": "2026.09.04.188",
+      "pipeline": "checkout-api-ci",
+      "result": "failed",
+      "sourceBranch": "release/checkout-2026.09",
+      "sourceVersion": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2",
+      "url": "https://dev.azure.com/example/checkout/_build/results?buildId=188"
+    },
+    "changedFiles": [
+      "src/Orders/OrderService.cs",
+      "src/Orders/PricingClient.cs",
+      "src/Orders/Models/QuoteResponse.cs"
+    ],
+    "commit": {
+      "author": "checkout-service",
+      "authoredAt": "2026-09-04T14:48:11Z",
+      "branch": "release/checkout-2026.09",
+      "changedFiles": [
+        "src/Orders/OrderService.cs",
+        "src/Orders/PricingClient.cs",
+        "src/Orders/Models/QuoteResponse.cs"
+      ],
+      "sha": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2",
+      "subject": "Handle promotional pricing quotes in OrderService"
+    },
+    "configuration": {},
+    "dependencies": [],
+    "environment": {
+      "AGENT_OS": "Linux",
+      "ASPNETCORE_ENVIRONMENT": "Staging",
+      "BUILD_DEFINITION": "checkout-api-ci",
+      "BUILD_ID": "2026.09.04.188",
+      "CHECKOUT_API_URL": "https://checkout-api.staging.internal",
+      "CI": "true",
+      "PRICING_URL": "https://pricing.staging.internal"
+    }
+  },
   "failures": [
     {
-      "failure": {
-        "stdout": "[15:12:09] POST https://checkout-api.staging.internal/api/orders\n[15:12:09] request: {\"customerId\":\"cust-1042\",\"sku\":\"SKU-188\",\"qty\":2}\n[15:12:15] response 500 in 6140ms\n[15:12:15] x-request-id: req-9f3c-4412\n[15:12:15] x-build-id: 2026.09.04.188",
-        "message": "Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.",
-        "stderr": "",
-        "stackTrace": "System.Net.Http.HttpRequestException: Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.\nResponse body: {\"error\":\"ORDER_CREATE_FAILED\",\"detail\":\"Object reference not set to an instance of an object.\"}\n   at FluentAssertions.Primitives.HttpResponseAssertions.BeSuccessful() in CheckoutTests.cs:line 88\n   at Orders.Api.Tests.CheckoutTests.creates_order_returns_created() in /src/tests/Orders.Api.Tests/CheckoutTests.cs:line 91\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n--- Inner ---\nSystem.NullReferenceException: Object reference not set to an instance of an object.\n   at Orders.OrderService.Create(CreateOrderRequest request) in /src/Orders/OrderService.cs:line 74\n   at Orders.OrdersController.Create(CreateOrderRequest request) in /src/Orders/OrdersController.cs:line 41",
-        "type": "System.Net.Http.HttpRequestException"
-      },
       "evidence": {
-        "screenshots": [],
-        "logs": [
-          {
-            "excerpt": "2026-09-04T15:12:08.011Z INFO  Orders.Api started. ASPNETCORE_ENVIRONMENT=Staging build=2026.09.04.188\r\n2026-09-04T15:12:08.102Z INFO  Loaded pricing endpoint https://pricing.staging.internal\r\n2026-09-04T15:12:09.220Z INFO  HTTP POST /api/orders correlation=req-9f3c-4412 customer=cust-1042 sku=SKU-188\r\n2026-09-04T15:12:09.331Z INFO  OrderService.Create validating request\r\n2026-09-04T15:12:10.018Z INFO  PricingClient.GetQuote sku=SKU-188 qty=2\r\n2026-09-04T15:12:14.880Z WARN  PricingClient.GetQuote returned 200 with empty body\r\n2026-09-04T15:12:14.901Z ERROR OrderService.Create NullReferenceException at OrderService.cs:74\r\nSystem.NullReferenceException: Object reference not set to an instance of an object.\r\n   at Orders.OrderService.Create(CreateOrderRequest request) in /src/Orders/OrderService.cs:line 74\r\n2026-09-04T15:12:14.940Z ERROR OrdersController.Create returning 500 ORDER_CREATE_FAILED request=req-9f3c-4412\r\n2026-09-04T15:12:15.002Z INFO  HTTP POST /api/orders 500 6140ms",
-            "path": "execution.log",
-            "name": "execution.log"
-          }
-        ],
         "apiResponses": [
           {
             "body": {
-              "error": "ORDER_CREATE_FAILED",
-              "detail": "Object reference not set to an instance of an object."
+              "detail": "Object reference not set to an instance of an object.",
+              "error": "ORDER_CREATE_FAILED"
             },
-            "status": 500,
+            "headers": {
+              "x-build-id": "2026.09.04.188",
+              "x-request-id": "req-9f3c-4412"
+            },
             "request": {
               "body": {
                 "customerId": "cust-1042",
@@ -33,122 +60,66 @@
               "method": "POST",
               "url": "https://checkout-api.staging.internal/api/orders"
             },
-            "headers": {
-              "x-build-id": "2026.09.04.188",
-              "x-request-id": "req-9f3c-4412"
-            }
+            "status": 500
           }
-        ]
+        ],
+        "logs": [
+          {
+            "excerpt": "2026-09-04T15:12:08.011Z INFO  Orders.Api started. ASPNETCORE_ENVIRONMENT=Staging build=2026.09.04.188\r\n2026-09-04T15:12:08.102Z INFO  Loaded pricing endpoint https://pricing.staging.internal\r\n2026-09-04T15:12:09.220Z INFO  HTTP POST /api/orders correlation=req-9f3c-4412 customer=cust-1042 sku=SKU-188\r\n2026-09-04T15:12:09.331Z INFO  OrderService.Create validating request\r\n2026-09-04T15:12:10.018Z INFO  PricingClient.GetQuote sku=SKU-188 qty=2\r\n2026-09-04T15:12:14.880Z WARN  PricingClient.GetQuote returned 200 with empty body\r\n2026-09-04T15:12:14.901Z ERROR OrderService.Create NullReferenceException at OrderService.cs:74\r\nSystem.NullReferenceException: Object reference not set to an instance of an object.\r\n   at Orders.OrderService.Create(CreateOrderRequest request) in /src/Orders/OrderService.cs:line 74\r\n2026-09-04T15:12:14.940Z ERROR OrdersController.Create returning 500 ORDER_CREATE_FAILED request=req-9f3c-4412\r\n2026-09-04T15:12:15.002Z INFO  HTTP POST /api/orders 500 6140ms",
+            "name": "execution.log",
+            "path": "execution.log"
+          }
+        ],
+        "screenshots": []
       },
-      "id": "creates-order-returns-created",
+      "failure": {
+        "message": "Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.",
+        "stackTrace": "System.Net.Http.HttpRequestException: Expected HTTP 201 Created but received 500 Internal Server Error for POST /api/orders.\nResponse body: {\"error\":\"ORDER_CREATE_FAILED\",\"detail\":\"Object reference not set to an instance of an object.\"}\n   at FluentAssertions.Primitives.HttpResponseAssertions.BeSuccessful() in CheckoutTests.cs:line 88\n   at Orders.Api.Tests.CheckoutTests.creates_order_returns_created() in /src/tests/Orders.Api.Tests/CheckoutTests.cs:line 91\n   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)\n--- Inner ---\nSystem.NullReferenceException: Object reference not set to an instance of an object.\n   at Orders.OrderService.Create(CreateOrderRequest request) in /src/Orders/OrderService.cs:line 74\n   at Orders.OrdersController.Create(CreateOrderRequest request) in /src/Orders/OrdersController.cs:line 41",
+        "stderr": "",
+        "stdout": "[15:12:09] POST https://checkout-api.staging.internal/api/orders\n[15:12:09] request: {\"customerId\":\"cust-1042\",\"sku\":\"SKU-188\",\"qty\":2}\n[15:12:15] response 500 in 6140ms\n[15:12:15] x-request-id: req-9f3c-4412\n[15:12:15] x-build-id: 2026.09.04.188",
+        "type": "System.Net.Http.HttpRequestException"
+      },
+      "id": "orders-api-tests-checkouttests-creates-order-returns-created",
       "test": {
+        "classname": "Orders.Api.Tests.CheckoutTests",
+        "durationMs": 6441,
+        "file": "junit.xml",
         "framework": "junit",
         "name": "creates_order_returns_created",
         "status": "failed",
-        "suite": "Orders.Api.Tests.CheckoutTests",
-        "durationMs": 6441,
-        "classname": "Orders.Api.Tests.CheckoutTests",
-        "file": "junit.xml"
+        "suite": "Orders.Api.Tests.CheckoutTests"
       }
     }
   ],
-  "id": "product-api-timeout",
-  "correlation": {
-    "commit": {
-      "branch": "release/checkout-2026.09",
-      "sha": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2",
-      "author": "checkout-service",
-      "changedFiles": [
-        "src/Orders/OrderService.cs",
-        "src/Orders/PricingClient.cs",
-        "src/Orders/Models/QuoteResponse.cs"
-      ],
-      "subject": "Handle promotional pricing quotes in OrderService",
-      "authoredAt": "2026-09-04T14:48:11Z"
-    },
-    "build": {
-      "url": "https://dev.azure.com/example/checkout/_build/results?buildId=188",
-      "id": "2026.09.04.188",
-      "sourceBranch": "release/checkout-2026.09",
-      "pipeline": "checkout-api-ci",
-      "sourceVersion": "b7c41e9a2f8d4e11c0a9d3f6e5b12890aa44c1d2",
-      "result": "failed"
-    },
-    "configuration": {},
-    "environment": {
-      "CHECKOUT_API_URL": "https://checkout-api.staging.internal",
-      "BUILD_DEFINITION": "checkout-api-ci",
-      "ASPNETCORE_ENVIRONMENT": "Staging",
-      "BUILD_ID": "2026.09.04.188",
-      "PRICING_URL": "https://pricing.staging.internal",
-      "CI": "true",
-      "AGENT_OS": "Linux"
-    },
-    "changedFiles": [
-      "src/Orders/OrderService.cs",
-      "src/Orders/PricingClient.cs",
-      "src/Orders/Models/QuoteResponse.cs"
-    ],
-    "dependencies": []
-  },
-  "trust": {
-    "missingEvidence": [
-      "screenshot",
-      "configuration",
-      "dependencies"
-    ],
-    "band": "high",
-    "presentEvidence": [
-      "testResult",
-      "stackTrace",
-      "logs",
-      "apiResponse",
-      "environment",
-      "build",
-      "commit",
-      "history"
-    ],
-    "evidenceScore": 87,
-    "proceedToClassification": true,
-    "humanApprovalRequired": true
-  },
   "history": [
     {
-      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
-      "id": "hist-2026-08-12-orders-500",
-      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
       "category": "product",
-      "testName": "creates_order_returns_created",
       "changedFiles": [
         "src/Orders/OrderService.cs"
       ],
-      "date": "2026-08-12T14:22:00Z"
-    },
-    {
-      "summary": "Playwright timeout waiting for #submit-btn after the storefront renamed the primary CTA.",
-      "id": "hist-2026-07-03-checkout-locator",
-      "resolution": "Updated page object selector from #submit-btn to [data-testid='place-order']. Product behavior was correct.",
-      "category": "test",
-      "testName": "submits_checkout_order",
-      "changedFiles": [
-        "e2e/pages/checkout.page.ts"
-      ],
-      "date": "2026-07-03T09:10:00Z"
-    },
-    {
-      "summary": "Tcp connection timeout to payment-svc:8080 in the shared staging cluster during a platform maintenance window.",
-      "id": "hist-2026-06-18-payment-timeout",
-      "resolution": "No product change. Staging payment stub was restarted. Same commit passed on the next pipeline run.",
-      "category": "environment",
-      "testName": "authorizes_payment",
-      "changedFiles": [],
-      "date": "2026-06-18T22:41:00Z"
+      "date": "2026-08-12T14:22:00Z",
+      "id": "hist-2026-08-12-orders-500",
+      "resolution": "Fixed null guard on PricingClient response in OrderService.cs. Test passed on retry of the same build after the hotfix.",
+      "summary": "POST /api/orders returned 500. NullReferenceException in OrderService.Create after a pricing-module change.",
+      "testName": "creates_order_returns_created"
     }
   ],
-  "collectedAt": "2026-09-06T00:57:25.2174899Z",
+  "historyConsulted": true,
+  "id": "product-api-500",
+  "run": {
+    "errors": 0,
+    "failures": 1,
+    "skipped": 0,
+    "tests": 3
+  },
+  "schemaVersion": "1.1",
+  "sharedEvidence": {
+    "apiResponses": [],
+    "logs": []
+  },
   "sources": [
     {
-      "kind": "generic-json",
+      "kind": "api-response",
       "path": "api-response.json"
     },
     {
@@ -176,5 +147,28 @@
       "path": "examples/history/similar-failures.json"
     }
   ],
-  "schemaVersion": "1.0"
+  "trust": {
+    "band": "high",
+    "evidenceScore": 100,
+    "humanApprovalRequired": true,
+    "missingEvidence": [],
+    "notApplicableEvidence": [
+      "screenshot",
+      "configuration",
+      "dependencies"
+    ],
+    "presentEvidence": [
+      "testResult",
+      "stackTrace",
+      "logs",
+      "apiResponse",
+      "environment",
+      "build",
+      "commit",
+      "history"
+    ],
+    "proceedToClassification": true,
+    "similarFailureCount": 1
+  },
+  "warnings": []
 }
